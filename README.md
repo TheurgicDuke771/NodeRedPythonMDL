@@ -20,14 +20,14 @@ MyDramaList sits behind Cloudflare, which no longer lets `cloudscraper` through.
 
 | Script | What it does | Schedule (see `flow.json`) |
 |---|---|---|
-| `mdl_kdrama.py`, `mdl_cdrama.py`, `mdl_jdrama.py`, `mdl_chart.py` | Print the table / chart JSON for the dashboard from the current calendar. | on dashboard refresh |
+| `mdl_kdrama.py`, `mdl_cdrama.py`, `mdl_jdrama.py`, `mdl_chart.py` | Print the table / chart JSON for the dashboard from the current calendar. | triggered from the dashboard flow |
 | `mdl_psql_current.py` | Upserts the current quarter's calendar into Postgres. | every 6 hours |
 | `mdl_psql_history.py [--full]` | Same for past quarters: the last 3 by default, every quarter since 2016 with `--full` (about 45 minutes, one page per minute). | Sundays 09:00 |
 | `mdl_invalid_record_update.py` | Checks titles not seen on the calendar for 30+ days (least recently checked first, at most 200 per table per run). A page that is gone (404, 410, or a confirmed 500, which is what MDL answers) is reset to the "gone" values. | Sundays 15:00 |
 | `mdl_detail_update.py [--apply] [--limit N] [--pause S]` | Fills what the calendar lacks: the episode count and the full synopsis, from each show page, and moves titles whose type changed. Dry run unless `--apply`. | manual |
 | `mdl_dump_backfill.py DUMP [--apply] [--only mdl\|emby]` | Loads history from an old `pg_dumpall` file (see below). Rolled back unless `--apply`. | one-off |
 | `emby_report_cron.py [--full]` | Appends new Emby playback rows to Postgres. | daily 02:00 |
-| `emby_date.py`, `emby_item_total.py`, `emby_table.py` | JSON for the Emby dashboard. | on dashboard refresh |
+| `emby_date.py`, `emby_item_total.py`, `emby_table.py` | JSON for the Emby dashboard. | triggered from the dashboard flow |
 
 Scripts run from `python_scripts/` and read their settings from the environment (`.env`): `PG_USER`, `PG_PASSWORD`, `PG_HOST`, `PG_PORT`, `MDL_DB_NAME`, `EMBY_DB_NAME`, `EMBY_IP`, `EMBY_USER_NAME`, `EMBY_PASSWORD`, `EMBY_USER_ID`.
 
@@ -57,12 +57,12 @@ Take a backup first (`pg_dump`). Then, with the stack's `.env` loaded and `PG_HO
 ```sh
 cd python_scripts
 python mdl_detail_update.py --limit 20              # dry run: parsed episodes / synopses / types
-python mdl_detail_update.py --apply                 # one-off fill of the existing rows (~8 s per row)
+python mdl_detail_update.py --apply                 # one-off fill of the existing rows (about 5 s per row)
 python mdl_dump_backfill.py /path/to/dump.sql       # dry run: reports what would be added, then rolls back
 python mdl_dump_backfill.py /path/to/dump.sql --apply
 ```
 
-The backfill inserts titles missing from the live tables, tops up live ones with what the dump knows better (episodes, a full synopsis, older best values, the earlier first-seen time), seeds `title_history`, and adds Emby playback rows. Run it again and nothing changes. Titles it inserts keep the dump's timestamps, so the weekly record correction works through them gradually.
+The backfill inserts titles missing from the live tables, tops up live ones with what the dump knows better (episodes, a full synopsis, older best values, the earlier first-seen time), seeds `title_history`, and adds Emby playback rows. Run it again and nothing changes. Titles it inserts keep the dump's timestamps, so the weekly record correction works through them gradually (200 per table per run; raise `BATCH_LIMIT` in the script to go faster).
 
 ## Logging
 
