@@ -1,9 +1,13 @@
+import sys
 import json
 import pandas as pd
 from mdl_seasonal_data import get_seasonal_data
 
 
 seasonal = get_seasonal_data()
+if not seasonal:
+    print("[]")  # no data: empty table/chart instead of a crash
+    sys.exit(0)
 df = pd.DataFrame(seasonal)
 
 top_hundred = df[df["type"] != "Movie"].sort_values(by=["ranking"]).head(100).reset_index()
