@@ -1,3 +1,6 @@
+import os
+
+os.environ.setdefault("MDL_LOG_STREAM", "stderr")  # stdout carries the JSON for Node-RED; logs must not mix into it
 import sys
 import json
 import pandas as pd

@@ -21,5 +21,6 @@ def get_db_connection(system_name: str) -> psycopg2.connect:
         host=os.getenv("PG_HOST"),
         port=os.getenv("PG_PORT"),
         dbname=db_name,
+        connect_timeout=int(os.getenv("PG_CONNECT_TIMEOUT", "10")),  # fail fast instead of hanging a job
     )
     return conn
