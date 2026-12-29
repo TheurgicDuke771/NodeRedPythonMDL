@@ -1,50 +1,76 @@
+"""Find titles whose MDL page is gone (404) among rows not seen on the calendar for a while.
+
+Checks the least recently checked rows first, at most BATCH_LIMIT per table per run, so a big table
+is covered over several runs instead of hammering the site. Every page that answers is stamped with
+checked_ts; a 404 additionally resets the row to the "gone" placeholder values.
+"""
+import time
 from datetime import datetime
 from curl_cffi import requests as cffi_requests
-import pandas.io.sql as sqlio
 from db_connection import get_db_connection
+from mdl_schema import TABLES, ensure_mdl_schema
 
 
 ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-DB_LIST = ['tv', 'drama', 'movie']
+STALE_DAYS = 30
+BATCH_LIMIT = 200  # pages per table per run
+PAUSE_SECONDS = 3
+MAX_CONSECUTIVE_BLOCKED = 5  # stop the run if the site keeps refusing us
 
-for db_name in DB_LIST:
-    try:
-        scraper = cffi_requests.Session(impersonate="chrome")
-        conn = get_db_connection(system_name="MDL")
-        cur = conn.cursor()
+scraper = cffi_requests.Session(impersonate="chrome")
+conn = get_db_connection(system_name="MDL")
+try:
+    with conn, conn.cursor() as cur:
+        ensure_mdl_schema(cur)
 
-        fetch_query = f"""
-            select * from public.{db_name} 
-            where DATE_PART('day', localtimestamp(0) - update_ts) > 30;
-        """
-        df = sqlio.read_sql_query(fetch_query, conn)
-        print(f"{ETL_TIME} INFO: Fetched {len(df)} records for {db_name} DB")
+    blocked = 0
+    for table in TABLES:
+        try:
+            with conn, conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    SELECT id, url FROM {table}
+                    WHERE COALESCE(checked_ts, update_ts) < localtimestamp(0) - make_interval(days => %s)
+                    ORDER BY COALESCE(checked_ts, update_ts) LIMIT %s
+                    """,
+                    (STALE_DAYS, BATCH_LIMIT),
+                )
+                rows = cur.fetchall()
+            print(f"{ETL_TIME} INFO: {len(rows)} stale records to check for {table} DB")
 
-        id_list = []
-        for index, row in df.iterrows():
-            response = scraper.get(row["url"])
-            if response.status_code == 404:
-                id_list.append(str(row["id"]))
-        if len(id_list) != 0:
-            update_query = f"""
-            update 
-                public.{db_name} 
-            set 
-                ranking = 999999, 
-                released_at = '2099-12-31', 
-                rating = 0, 
-                update_ts = '{ETL_TIME}'
-            where 
-                id in ({','.join(id_list)});
-            """
-            cur.execute(update_query)
-            conn.commit()
-            print(f"{ETL_TIME} INFO: {len(id_list)} records are updated for {db_name} DB")
-        else:
-            print(f"{ETL_TIME} INFO: No record to update for {db_name} DB")
-    except Exception as e:
-        print(f"{ETL_TIME} ERROR: {str(e)}")
+            checked, gone = [], []
+            for item_id, url in rows:
+                response = scraper.get(url, timeout=60)
+                if response.status_code == 404:
+                    gone.append(item_id)
+                    checked.append(item_id)
+                    blocked = 0
+                elif response.status_code == 200:
+                    checked.append(item_id)
+                    blocked = 0
+                else:  # 403 / 5xx: say nothing about the title, try again next run
+                    blocked += 1
+                    if blocked >= MAX_CONSECUTIVE_BLOCKED:
+                        print(f"{ETL_TIME} ERROR: site keeps refusing requests (status {response.status_code}), stopping")
+                        break
+                time.sleep(PAUSE_SECONDS)
 
-    finally:
-        cur.close()
-        conn.close()
+            with conn, conn.cursor() as cur:
+                if checked:
+                    cur.execute(f"UPDATE {table} SET checked_ts = %s WHERE id = ANY(%s)", (ETL_TIME, checked))
+                if gone:
+                    cur.execute(
+                        f"""
+                        UPDATE {table} SET ranking = 999999, released_at = '2099-12-31', rating = 0, update_ts = %s
+                        WHERE id = ANY(%s)
+                        """,
+                        (ETL_TIME, gone),
+                    )
+            print(f"{ETL_TIME} INFO: {len(checked)} checked, {len(gone)} gone for {table} DB")
+            if blocked >= MAX_CONSECUTIVE_BLOCKED:
+                break
+        except Exception as e:
+            print(f"{ETL_TIME} ERROR: {str(e)}")
+finally:
+    conn.close()
+    scraper.close()
