@@ -83,7 +83,10 @@ def inset_into_db(content_list: list) -> int:
                         "country" = %s,
                         "content_type" = %s, 
                         "record_type" = %s,
-                        "synopsis" = %s, 
+                        "synopsis" = CASE  -- the calendar only has a cut-off synopsis; keep a full one already stored
+                            WHEN "synopsis" IS NULL OR "synopsis" IN ('No synopsis available', 'Remove ads')
+                                 OR "synopsis" LIKE '%%...' THEN %s
+                            ELSE "synopsis" END, 
                         "released_at" = %s, 
                         "url" = %s, 
                         "genres" = %s, 
