@@ -43,18 +43,23 @@ try:
 
             checked, gone = [], []
             for item_id, url in rows:
-                response = scraper.get(url, timeout=60)
-                if response.status_code == 404:
+                try:
+                    response = scraper.get(url, timeout=60)
+                    status = response.status_code
+                except Exception as e:  # timeout / connection reset: inconclusive, keep the rest of the batch
+                    log.warning(f"id {item_id}: request failed ({e})")
+                    status = None
+                if status == 404:
                     gone.append(item_id)
                     checked.append(item_id)
                     blocked = 0
-                elif response.status_code == 200:
+                elif status == 200:
                     checked.append(item_id)
                     blocked = 0
                 else:  # 403 / 5xx: say nothing about the title, try again next run
                     blocked += 1
                     if blocked >= MAX_CONSECUTIVE_BLOCKED:
-                        log.error(f"site keeps refusing requests (status {response.status_code}), stopping")
+                        log.error(f"site keeps refusing requests (last status {status}), stopping")
                         break
                 time.sleep(PAUSE_SECONDS)
 
