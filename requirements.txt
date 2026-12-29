@@ -1,4 +1,4 @@
-cloudscraper
+curl_cffi
 pandas
 psycopg2-binary
 python-dotenv

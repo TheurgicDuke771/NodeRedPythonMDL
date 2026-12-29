@@ -1,5 +1,5 @@
 from datetime import datetime
-import cloudscraper
+from curl_cffi import requests as cffi_requests
 import pandas.io.sql as sqlio
 from db_connection import get_db_connection
 
@@ -9,7 +9,7 @@ DB_LIST = ['tv', 'drama', 'movie']
 
 for db_name in DB_LIST:
     try:
-        scraper = cloudscraper.create_scraper()
+        scraper = cffi_requests.Session(impersonate="chrome")
         conn = get_db_connection(system_name="MDL")
         cur = conn.cursor()
 
