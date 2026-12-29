@@ -71,6 +71,7 @@ def main() -> None:
             print(f"{ETL_TIME} INFO: [{mode}] {len(todo)} rows need details")
 
             for table, item_id, url in todo:
+                conn.commit()  # never sit idle in a transaction while pausing (it would block schema changes)
                 time.sleep(args.pause)
                 try:
                     response = scraper.get(url, timeout=60)
