@@ -13,12 +13,13 @@ what would change.
 import argparse
 import io
 import re
-from datetime import datetime
 
 from db_connection import get_db_connection
 from mdl_schema import COLUMNS, TABLES, UNRANKED, ensure_mdl_schema
+from mdl_logging import get_logger
 
-ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+log = get_logger()
+
 COPY_RE = re.compile(r"^COPY public\.(\w+) \((.*?)\) FROM stdin;$")
 
 MDL_STAGES = ("tv", "drama", "movie", "tv_bkp", "drama_bkp", "movie_bkp")
@@ -93,11 +94,11 @@ def backfill_mdl(path: str, apply: bool) -> None:
                     WHEN record_type IN ('Drama', 'Special') THEN 'drama' ELSE 'tv' END) DESC
             """)
             cur.execute("SELECT count(*) FROM cand")
-            print(f"{ETL_TIME} INFO: dump holds {cur.fetchone()[0]} distinct titles")
+            log.info(f"dump holds {cur.fetchone()[0]} distinct titles")
             cur.execute("SELECT count(*) FROM (SELECT id FROM stg_tv UNION ALL SELECT id FROM stg_drama UNION ALL SELECT id FROM stg_movie) x")
             raw = cur.fetchone()[0]
             cur.execute("SELECT count(*) FROM cand")
-            print(f"{ETL_TIME} INFO: {raw - cur.fetchone()[0]} dump rows were the same title filed under two types (newest kept)")
+            log.info(f"{raw - cur.fetchone()[0]} dump rows were the same title filed under two types (newest kept)")
 
             live_ids = " UNION ALL ".join(f"SELECT id FROM {t}" for t in TABLES)
             cur.execute(f"CREATE TEMP TABLE live_ids ON COMMIT DROP AS {live_ids}")
@@ -116,7 +117,7 @@ def backfill_mdl(path: str, apply: bool) -> None:
                     FROM cand c WHERE l.id = c.id
                 """)
                 updated += cur.rowcount
-            print(f"{ETL_TIME} INFO: {updated} titles already live were topped up from the dump")
+            log.info(f"{updated} titles already live were topped up from the dump")
 
             # 2) titles not live yet: insert into the table for their type; the dump's timestamps are kept,
             #    so they count as "not seen lately" until the calendar or the record check sees them again
@@ -131,7 +132,7 @@ def backfill_mdl(path: str, apply: bool) -> None:
                     FROM cand c WHERE c.target = '{t}' AND c.id NOT IN (SELECT id FROM live_ids)
                     ON CONFLICT (id) DO NOTHING
                 """)
-                print(f"{ETL_TIME} INFO: {cur.rowcount} titles inserted into {t}")
+                log.info(f"{cur.rowcount} titles inserted into {t}")
                 inserted += cur.rowcount
 
             # 3) ranking / popularity / rating snapshots -> title_history, skipping repeats of the previous value
@@ -152,9 +153,9 @@ def backfill_mdl(path: str, apply: bool) -> None:
                   AND NOT (ranking IS NULL AND popularity IS NULL AND rating IS NULL)
                 ON CONFLICT (id, snapshot_date) DO NOTHING
             """)
-            print(f"{ETL_TIME} INFO: {cur.rowcount} history snapshots added")
+            log.info(f"{cur.rowcount} history snapshots added")
         conn.commit() if apply else conn.rollback()
-        print(f"{ETL_TIME} INFO: MDL {'committed' if apply else 'rolled back (dry run)'}")
+        log.info(f"MDL {'committed' if apply else 'rolled back (dry run)'}")
     finally:
         conn.close()
 
@@ -168,7 +169,7 @@ def backfill_emby(path: str, apply: bool) -> None:
             total = 0
             for name in EMBY_STAGES:
                 if name not in blocks:
-                    print(f"{ETL_TIME} WARNING: dump has no data for {name}")
+                    log.warning(f"dump has no data for {name}")
                     continue
                 stage(cur, name, *blocks[name])
                 cur.execute(f"""
@@ -179,10 +180,10 @@ def backfill_emby(path: str, apply: bool) -> None:
                     FROM stg_{name} ORDER BY datecreated
                     ON CONFLICT ({', '.join(EMBY_KEY)}) DO NOTHING
                 """)
-                print(f"{ETL_TIME} INFO: {cur.rowcount} of {len(blocks[name][1].splitlines())} rows from {name} added")
+                log.info(f"{cur.rowcount} of {len(blocks[name][1].splitlines())} rows from {name} added")
                 total += cur.rowcount
         conn.commit() if apply else conn.rollback()
-        print(f"{ETL_TIME} INFO: Emby {'committed' if apply else 'rolled back (dry run)'}")
+        log.info(f"Emby {'committed' if apply else 'rolled back (dry run)'}")
     finally:
         conn.close()
 

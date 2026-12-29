@@ -6,17 +6,18 @@ newer than the latest stored one (minus a day of overlap), and the unique key
 (datecreated, username, itemid, devicename) makes repeats harmless.
 """
 import os
-import re
 import sys
 import json
-from datetime import datetime, timedelta
+from datetime import timedelta
 import requests
 from psycopg2.extras import execute_values
 from dotenv import load_dotenv
 from db_connection import get_db_connection
+from mdl_logging import get_logger
 
 
 load_dotenv()
+log = get_logger()
 
 OVERLAP = timedelta(days=1)
 TIMEOUT = 60
@@ -31,13 +32,12 @@ SELECT = (
     "ClientName, DeviceName, PlayDuration, PauseDuration, RemoteAddress FROM PlaybackActivity"
 )
 
-print(datetime.now(), " [LOG]:")
 full = "--full" in sys.argv
 emby_ip = os.getenv("EMBY_IP")
 conn = None
 try:
     conn = get_db_connection(system_name="EMBY")
-    print("\tConnected to DB EmbyReporting")
+    log.info("Connected to DB EmbyReporting")
     with conn, conn.cursor() as cur:
         cur.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS playbackactivity_uq ON playbackactivity ({', '.join(KEY)})")
         cur.execute("SELECT max(datecreated) FROM playbackactivity")
@@ -47,9 +47,9 @@ try:
     if latest and not full:
         since = (latest - OVERLAP).strftime("%Y-%m-%d %H:%M:%S")
         query_string += f" WHERE DateCreated > '{since}'"
-        print(f"\tAsking Emby for rows after {since}")
+        log.info(f"Asking Emby for rows after {since}")
     else:
-        print("\tAsking Emby for the full history")
+        log.info("Asking Emby for the full history")
 
     headers = {
         "Authorization": f'''Emby UserId="{os.getenv('EMBY_USER_ID')}",Client="Python", Device="Raspberry Pi 4B", DeviceId="xxx", Version="3.9"''',
@@ -70,7 +70,7 @@ try:
     qry_result = query_response.json()["results"]
 
     if len(qry_result) == 0:
-        print("\tNo new records")
+        log.info("No new records")
     else:
         if any(len(rec) != len(COLUMNS) for rec in qry_result):
             raise Exception("Data missing in record")
@@ -80,12 +80,11 @@ try:
         )
         with conn, conn.cursor() as cur:
             added = execute_values(cur, insert_query, qry_result, page_size=1000, fetch=True)
-        print(f"\t{len(qry_result)} records received, {len(added)} new records inserted into PlaybackActivity.")
+        log.info(f"{len(qry_result)} records received, {len(added)} new records inserted into PlaybackActivity.")
 
 except Exception as e:
-    # requests errors include the URL, which carries the Emby token; keep secrets out of the log.
-    message = re.sub(r"X-Emby-Token=[^&\s'\"]+", "X-Emby-Token=***", str(e))
-    print("\t", message.replace(os.getenv("EMBY_PASSWORD") or "\0", "***"))
+    # requests errors include the URL with the Emby token; the logger scrubs it.
+    log.error(str(e), exc_info=True)
 
 finally:
     if conn is not None:

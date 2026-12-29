@@ -9,6 +9,9 @@ from datetime import datetime
 from curl_cffi import requests as cffi_requests
 from db_connection import get_db_connection
 from mdl_schema import TABLES, ensure_mdl_schema
+from mdl_logging import get_logger
+
+log = get_logger()
 
 
 ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -36,7 +39,7 @@ try:
                     (STALE_DAYS, BATCH_LIMIT),
                 )
                 rows = cur.fetchall()
-            print(f"{ETL_TIME} INFO: {len(rows)} stale records to check for {table} DB")
+            log.info(f"{len(rows)} stale records to check for {table} DB")
 
             checked, gone = [], []
             for item_id, url in rows:
@@ -51,7 +54,7 @@ try:
                 else:  # 403 / 5xx: say nothing about the title, try again next run
                     blocked += 1
                     if blocked >= MAX_CONSECUTIVE_BLOCKED:
-                        print(f"{ETL_TIME} ERROR: site keeps refusing requests (status {response.status_code}), stopping")
+                        log.error(f"site keeps refusing requests (status {response.status_code}), stopping")
                         break
                 time.sleep(PAUSE_SECONDS)
 
@@ -66,11 +69,11 @@ try:
                         """,
                         (ETL_TIME, gone),
                     )
-            print(f"{ETL_TIME} INFO: {len(checked)} checked, {len(gone)} gone for {table} DB")
+            log.info(f"{len(checked)} checked, {len(gone)} gone for {table} DB")
             if blocked >= MAX_CONSECUTIVE_BLOCKED:
                 break
         except Exception as e:
-            print(f"{ETL_TIME} ERROR: {str(e)}")
+            log.error(f"{str(e)}", exc_info=True)
 finally:
     conn.close()
     scraper.close()

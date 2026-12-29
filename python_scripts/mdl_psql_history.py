@@ -11,6 +11,9 @@ from datetime import datetime
 from curl_cffi import requests as cffi_requests
 from mdl_psql import inset_into_db
 from mdl_seasonal_data import get_seasonal_data
+from mdl_logging import get_logger
+
+log = get_logger()
 
 
 START_YEAR = 2016
@@ -18,7 +21,6 @@ RECENT_QUARTERS = 3
 PAUSE_SECONDS = 60  # between calendar pages; the site rate-limits bursts
 
 now = datetime.now()
-ETL_TIME = now.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def quarters(full: bool) -> list:
@@ -40,12 +42,12 @@ def main() -> None:
             items = get_seasonal_data(year, quarter, scraper=scraper)
             stored = inset_into_db(items) if items else 0
             total += stored
-            print(f"{ETL_TIME} INFO: Q{quarter} {year}: {len(items)} shows, {stored} stored")
+            log.info(f"Q{quarter} {year}: {len(items)} shows, {stored} stored")
             if i < len(todo) - 1:
                 time.sleep(PAUSE_SECONDS)
     finally:
         scraper.close()
-    print(f"{ETL_TIME} INFO: {total} records stored over {len(todo)} quarters.")
+    log.info(f"{total} records stored over {len(todo)} quarters.")
 
 
 if __name__ == "__main__":
