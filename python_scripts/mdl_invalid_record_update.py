@@ -1,4 +1,7 @@
-"""Find titles whose MDL page is gone (404) among rows not seen on the calendar for a while.
+"""Find titles whose MDL page is gone among rows not seen on the calendar for a while.
+
+MDL answers a missing title with HTTP 500 (older versions of the site used 404), so both count as
+gone; a 500 is asked twice first, in case it was a hiccup.
 
 Checks the least recently checked rows first, at most BATCH_LIMIT per table per run, so a big table
 is covered over several runs instead of hammering the site. Every page that answers is stamped with
@@ -19,6 +22,24 @@ STALE_DAYS = 30
 BATCH_LIMIT = 200  # pages per table per run
 PAUSE_SECONDS = 3
 MAX_CONSECUTIVE_BLOCKED = 5  # stop the run if the site keeps refusing us
+
+GONE_STATUSES = (404, 410, 500)
+
+
+def fetch_status(scraper, item_id, url):
+    """HTTP status of the title's page, None if the request itself failed. A 500 is confirmed once."""
+    for attempt in (1, 2):
+        try:
+            status = scraper.get(url, timeout=60).status_code
+        except Exception as e:  # timeout / connection reset: inconclusive, keep the rest of the batch
+            log.warning(f"id {item_id}: request failed ({e})")
+            return None
+        if status != 500:
+            return status
+        if attempt == 1:
+            time.sleep(PAUSE_SECONDS)
+    return status
+
 
 scraper = cffi_requests.Session(impersonate="chrome")
 conn = get_db_connection(system_name="MDL")
@@ -43,13 +64,8 @@ try:
 
             checked, gone = [], []
             for item_id, url in rows:
-                try:
-                    response = scraper.get(url, timeout=60)
-                    status = response.status_code
-                except Exception as e:  # timeout / connection reset: inconclusive, keep the rest of the batch
-                    log.warning(f"id {item_id}: request failed ({e})")
-                    status = None
-                if status == 404:
+                status = fetch_status(scraper, item_id, url)
+                if status in GONE_STATUSES:
                     gone.append(item_id)
                     checked.append(item_id)
                     blocked = 0
