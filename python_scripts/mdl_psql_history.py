@@ -5,6 +5,7 @@ a minute of rate-limit pause). Pass --full to walk every quarter since START_YEA
 Each quarter is stored as soon as it is fetched, oldest first, so a failure keeps what was done and
 the newest data wins for titles that span quarters.
 """
+
 import argparse
 import time
 from datetime import datetime

@@ -16,11 +16,15 @@ SCRIPTS = os.path.join(os.path.dirname(__file__), "..", "python_scripts")
 def run(code, **env):
     """Run code in a fresh interpreter with the logger importable; returns the CompletedProcess."""
     full_env = {**os.environ, "PYTHONPATH": SCRIPTS, "PYTHONDONTWRITEBYTECODE": "1", **env}
-    return subprocess.run([sys.executable, "-c", textwrap.dedent(code)], capture_output=True, text=True, check=False, env=full_env)
+    return subprocess.run(
+        [sys.executable, "-c", textwrap.dedent(code)], capture_output=True, text=True, check=False, env=full_env
+    )
 
 
 def test_line_format_and_levels():
-    out = run("from mdl_logging import get_logger as g; l=g(); l.info('a'); l.warning('b'); l.error('c'); l.debug('hidden')").stdout
+    out = run(
+        "from mdl_logging import get_logger as g; l=g(); l.info('a'); l.warning('b'); l.error('c'); l.debug('hidden')"
+    ).stdout
     lines = out.strip().splitlines()
     assert [l.split(" ", 2)[2].split(":")[0] for l in lines] == ["INFO", "WARNING", "ERROR"]
     assert all(len(l.split(" ")[0]) == 10 and len(l.split(" ")[1]) == 8 for l in lines)
@@ -35,18 +39,24 @@ def test_bad_log_level_falls_back_to_info():
     assert "INFO: x" in run("from mdl_logging import get_logger as g; g().info('x')", LOG_LEVEL="nonsense").stdout
 
 
-@pytest.mark.parametrize("raw,secret", [
-    ("GET http://e/x?X-Emby-Token=abc123&y=1", "abc123"),
-    ('{"Username": "a", "pw": "s3cr3t"}', "s3cr3t"),
-    ("password=hunter2 failed", "hunter2"),
-    ("api_key: KEY9999 bad", "KEY9999"),
-])
+@pytest.mark.parametrize(
+    "raw,secret",
+    [
+        ("GET http://e/x?X-Emby-Token=abc123&y=1", "abc123"),
+        ('{"Username": "a", "pw": "s3cr3t"}', "s3cr3t"),
+        ("password=hunter2 failed", "hunter2"),
+        ("api_key: KEY9999 bad", "KEY9999"),
+    ],
+)
 def test_secrets_scrubbed(raw, secret):
     assert secret not in mdl_logging.scrub(raw)
 
 
 def test_exact_env_secret_scrubbed():
-    out = run("from mdl_logging import get_logger as g; g().info('conn to host with s0meLongPw failed')", PG_PASSWORD="s0meLongPw").stdout
+    out = run(
+        "from mdl_logging import get_logger as g; g().info('conn to host with s0meLongPw failed')",
+        PG_PASSWORD="s0meLongPw",
+    ).stdout
     assert "s0meLongPw" not in out and "***" in out
 
 
@@ -79,8 +89,12 @@ def test_stderr_stream_keeps_stdout_for_data():
 
 def test_file_rotation_is_size_capped(tmp_path):
     path = tmp_path / "logs" / "app.log"  # directory is created
-    run("from mdl_logging import get_logger as g; l=g()\nfor i in range(400): l.info('line %d %s', i, 'x'*50)",
-        LOG_FILE=str(path), LOG_MAX_BYTES="2000", LOG_BACKUPS="3")
+    run(
+        "from mdl_logging import get_logger as g; l=g()\nfor i in range(400): l.info('line %d %s', i, 'x'*50)",
+        LOG_FILE=str(path),
+        LOG_MAX_BYTES="2000",
+        LOG_BACKUPS="3",
+    )
     files = sorted(os.listdir(path.parent))
     assert files == ["app.log", "app.log.1", "app.log.2", "app.log.3"]
     assert all(os.path.getsize(path.parent / f) <= 2200 for f in files)
@@ -98,6 +112,7 @@ def test_get_logger_is_idempotent():
 
 def test_write_failure_does_not_raise():
     """A closed pipe / full disk surfaces as a failing stream write; logging must swallow it."""
+
     class BrokenStream:
         def write(self, _):
             raise OSError("disk full")

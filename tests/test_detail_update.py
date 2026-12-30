@@ -1,6 +1,7 @@
 # pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
 # (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """mdl_detail_update: page parsing and the dry-run / apply behaviour."""
+
 import pytest
 
 import mdl_detail_update as d
@@ -9,7 +10,7 @@ from mdl_psql import inset_into_db
 
 
 def test_parse_full_page():
-    r = d.parse_detail(show_page("Drama", 16, "Line one &amp; two <span class=\"read-more-hidden\"> hidden part</span>"))
+    r = d.parse_detail(show_page("Drama", 16, 'Line one &amp; two <span class="read-more-hidden"> hidden part</span>'))
     assert r == {"page_type": "Drama", "episodes": 16, "synopsis": "Line one & two hidden part"}
 
 
@@ -42,21 +43,37 @@ def run(monkeypatch, session, *args):
 
 def pages(**by_id):
     """pages(i1=html, i2=html): show pages for ids 1 and 2 as seeded by make_item."""
-    return FakeSession({f"https://mydramalist.com/{int(k[1:])}-show-{int(k[1:])}": Response(200, v) for k, v in by_id.items()})
+    return FakeSession(
+        {f"https://mydramalist.com/{int(k[1:])}-show-{int(k[1:])}": Response(200, v) for k, v in by_id.items()}
+    )
 
 
 def test_dry_run_changes_nothing(db, make_item, monkeypatch, logs):
     seed(db, make_item)
-    s = pages(i1=show_page("TV Program", 9, "Full tv"), i2=show_page("Drama", 16, "Full drama"), i3=show_page("Movie", None, "Full movie"))
+    s = pages(
+        i1=show_page("TV Program", 9, "Full tv"),
+        i2=show_page("Drama", 16, "Full drama"),
+        i3=show_page("Movie", None, "Full movie"),
+    )
     run(monkeypatch, s)
-    assert db.one("SELECT count(episodes) FROM tv") == 0 and db.one("SELECT synopsis FROM drama WHERE id=2") == "Cut off synopsis..."
+    assert (
+        db.one("SELECT count(episodes) FROM tv") == 0
+        and db.one("SELECT synopsis FROM drama WHERE id=2") == "Cut off synopsis..."
+    )
     assert "[DRY RUN] 3 rows need details" in logs.text and "[DRY RUN] fetched 3" in logs.text
 
 
 def test_apply_fills_episodes_and_synopsis_movies_get_no_episode_count(db, make_item, monkeypatch):
     seed(db, make_item)
-    run(monkeypatch, pages(i1=show_page("TV Program", 9, "Full tv"), i2=show_page("Drama", 16, "Full drama"),
-                           i3=show_page("Movie", 2, "Full movie")), "--apply")
+    run(
+        monkeypatch,
+        pages(
+            i1=show_page("TV Program", 9, "Full tv"),
+            i2=show_page("Drama", 16, "Full drama"),
+            i3=show_page("Movie", 2, "Full movie"),
+        ),
+        "--apply",
+    )
     assert db.q("SELECT episodes, synopsis FROM tv") == [(9, "Full tv")]
     assert db.q("SELECT episodes, synopsis FROM drama") == [(16, "Full drama")]
     assert db.q("SELECT episodes, synopsis FROM movie") == [(None, "Full movie")]
@@ -72,13 +89,20 @@ def test_rows_already_complete_are_not_fetched(db, make_item, monkeypatch):
 
 def test_retyped_title_is_moved_by_page_type(db, make_item, monkeypatch, logs):
     seed(db, make_item)  # id 1 is filed under tv
-    run(monkeypatch, pages(i1=show_page("Drama", 12, "Now a drama"), i2=show_page(), i3=show_page("Movie", None)), "--apply")
+    run(
+        monkeypatch,
+        pages(i1=show_page("Drama", 12, "Now a drama"), i2=show_page(), i3=show_page("Movie", None)),
+        "--apply",
+    )
     assert db.one("SELECT count(*) FROM tv") == 0
     assert db.q("SELECT record_type, episodes, synopsis FROM drama WHERE id=1") == [("Drama", 12, "Now a drama")]
     assert "tv -> drama" in logs.text
 
 
-@pytest.mark.parametrize("page_type,table,record_type", [("Special", "drama", "Special"), ("Movie", "movie", "Movie"), ("TV Program", "tv", "TV Show")])
+@pytest.mark.parametrize(
+    "page_type,table,record_type",
+    [("Special", "drama", "Special"), ("Movie", "movie", "Movie"), ("TV Program", "tv", "TV Show")],
+)
 def test_each_page_type_lands_in_its_table(db, make_item, monkeypatch, page_type, table, record_type):
     inset_into_db([make_item(1, "Drama")])
     run(monkeypatch, pages(i1=show_page(page_type, 4, "Text")), "--apply")
@@ -94,8 +118,13 @@ def test_dry_run_reports_a_retype_but_does_not_move(db, make_item, monkeypatch, 
 
 def test_failures_do_not_stop_the_run(db, make_item, monkeypatch, logs):
     seed(db, make_item)
-    s = FakeSession({"https://mydramalist.com/1-show-1": 404, "https://mydramalist.com/2-show-2": ConnectionError("reset"),
-                     "https://mydramalist.com/3-show-3": Response(200, show_page("Movie", None, "Full movie"))})
+    s = FakeSession(
+        {
+            "https://mydramalist.com/1-show-1": 404,
+            "https://mydramalist.com/2-show-2": ConnectionError("reset"),
+            "https://mydramalist.com/3-show-3": Response(200, show_page("Movie", None, "Full movie")),
+        }
+    )
     run(monkeypatch, s, "--apply")
     assert db.one("SELECT synopsis FROM movie WHERE id=3") == "Full movie"
     assert db.one("SELECT count(episodes) FROM tv") == 0 and "failed 2" in logs.text and "Status 404" in logs.text
@@ -104,7 +133,9 @@ def test_failures_do_not_stop_the_run(db, make_item, monkeypatch, logs):
 def test_page_with_nothing_usable_leaves_the_row_alone(db, make_item, monkeypatch, logs):
     inset_into_db([make_item(1, "Drama")])
     run(monkeypatch, FakeSession(default=200, text="<html>cloudflare challenge</html>"), "--apply")
-    assert db.q("SELECT episodes, synopsis FROM drama") == [(None, "Cut off synopsis...")] and "nothing found" in logs.text
+    assert (
+        db.q("SELECT episodes, synopsis FROM drama") == [(None, "Cut off synopsis...")] and "nothing found" in logs.text
+    )
 
 
 def test_limit_stops_early(db, make_item, monkeypatch):

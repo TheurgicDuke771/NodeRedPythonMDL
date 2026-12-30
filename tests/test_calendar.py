@@ -1,6 +1,7 @@
 # pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
 # (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """Calendar parsing, fetching, caching and failure fallbacks (no network)."""
+
 import json
 import os
 
@@ -40,7 +41,10 @@ def test_parse_real_calendar_fragment(html):
 
 def test_nationality_mapped_to_country(html):
     for i in m.parse_calendar(html):
-        nationality = next((i["content_type"][: -len(x) - 1] for x in m.TYPE_SUFFIXES if i["content_type"].endswith(" " + x)), i["content_type"])
+        nationality = next(
+            (i["content_type"][: -len(x) - 1] for x in m.TYPE_SUFFIXES if i["content_type"].endswith(" " + x)),
+            i["content_type"],
+        )
         assert i["country"] == m.NATIONALITY_TO_COUNTRY.get(nationality, nationality)
 
 
@@ -57,7 +61,11 @@ def test_fetch_ok(html):
     s = FakeSession(default=200, text=html)
     assert len(m._fetch_calendar(s, 2026, 4)) == 6
     url, kw = s.calls[0]
-    assert url.endswith("/episode-calendar/q4-2026") and kw["params"]["fragment"] == "1" and kw["headers"]["X-Requested-With"] == "XMLHttpRequest"
+    assert (
+        url.endswith("/episode-calendar/q4-2026")
+        and kw["params"]["fragment"] == "1"
+        and kw["headers"]["X-Requested-With"] == "XMLHttpRequest"
+    )
 
 
 def test_fetch_retries_a_403_then_succeeds(html, logs):
@@ -129,6 +137,7 @@ def test_network_exception_is_contained(html):
     class Boom(FakeSession):
         def get(self, url, **kw):
             raise ConnectionError("connection reset")
+
     assert m.get_seasonal_data(2026, 3, scraper=Boom()) == []
 
 

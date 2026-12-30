@@ -7,6 +7,7 @@
 
 Without a reachable server the database tests are skipped; the rest still run.
 """
+
 import os
 import sys
 
@@ -42,6 +43,7 @@ CREATE TABLE playbackactivity (
 
 def _connect(dbname):
     import psycopg2
+
     return psycopg2.connect(dbname=dbname, connect_timeout=3, **PG)
 
 
@@ -69,8 +71,14 @@ def db(pg_server, monkeypatch):
             cur.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
             cur.execute(ddl)
         conn.close()
-    for key, value in {"PG_HOST": PG["host"], "PG_PORT": PG["port"], "PG_USER": PG["user"],
-                       "PG_PASSWORD": PG["password"], "MDL_DB_NAME": MDL_DB, "EMBY_DB_NAME": EMBY_DB}.items():
+    for key, value in {
+        "PG_HOST": PG["host"],
+        "PG_PORT": PG["port"],
+        "PG_USER": PG["user"],
+        "PG_PASSWORD": PG["password"],
+        "MDL_DB_NAME": MDL_DB,
+        "EMBY_DB_NAME": EMBY_DB,
+    }.items():
         monkeypatch.setenv(key, value)
 
     class Helper:
@@ -92,11 +100,21 @@ def db(pg_server, monkeypatch):
 def item(item_id=1, kind="Drama", **over):
     """A calendar item as parse_calendar() returns it."""
     base = {
-        "id": item_id, "title": f"Show {item_id}", "url": f"/{item_id}-show-{item_id}", "type": kind,
-        "content_type": f"Korean {kind}", "country": "South Korea",
-        "episodes": None, "ranking": 100, "popularity": 200, "rating": 8.5, "released_at": "2026-10-01",
-        "synopsis": "Cut off synopsis...", "genres": "Romance, Drama",
-        "cover": "https://i.mydramalist.com/x_4c.jpg", "thumbnail": "https://i.mydramalist.com/x_4t.jpg",
+        "id": item_id,
+        "title": f"Show {item_id}",
+        "url": f"/{item_id}-show-{item_id}",
+        "type": kind,
+        "content_type": f"Korean {kind}",
+        "country": "South Korea",
+        "episodes": None,
+        "ranking": 100,
+        "popularity": 200,
+        "rating": 8.5,
+        "released_at": "2026-10-01",
+        "synopsis": "Cut off synopsis...",
+        "genres": "Romance, Drama",
+        "cover": "https://i.mydramalist.com/x_4c.jpg",
+        "thumbnail": "https://i.mydramalist.com/x_4t.jpg",
     }
     base.update(over)
     return base

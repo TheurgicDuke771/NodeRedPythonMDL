@@ -1,18 +1,18 @@
 # pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
 # (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """Dashboard insight views built from Emby playback history, and the Emby x MDL ones (real Postgres, small seeds)."""
+
 import json
 from datetime import date, datetime, timedelta
 
 import pytest
 
+from helpers import COLS
+
 import insights_core
 import insights_emby
 import insights_mdl  # noqa: F401  # pylint: disable=unused-import
 from mdl_schema import ensure_mdl_schema
-
-COLS = ("id", "title", "episodes", "ranking", "best_ranking", "popularity", "best_popularity", "country", "content_type",
-        "record_type", "synopsis", "released_at", "url", "genres", "rating", "best_rating", "insert_ts", "update_ts", "checked_ts")
 
 
 @pytest.fixture
@@ -29,22 +29,52 @@ def env(db):
     class Seed:
         play_id = 0
 
-        def play(self, when, name="Show A - s01e01 - Pilot", kind="Episode", user="amy", device="TV", client="App",
-                 minutes=40, item_id=None):
+        def play(
+            self,
+            when,
+            name="Show A - s01e01 - Pilot",
+            kind="Episode",
+            user="amy",
+            device="TV",
+            client="App",
+            minutes=40,
+            item_id=None,
+        ):
             Seed.play_id += 1
-            db.q("INSERT INTO playbackactivity (datecreated, username, itemid, itemtype, itemname, devicename, clientname, "
-                 "playduration, pauseduration) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                 (when, user, item_id or Seed.play_id, kind, name, device, client, minutes * 60, 0), database="emby_test")
+            db.q(
+                "INSERT INTO playbackactivity (datecreated, username, itemid, itemtype, itemname, devicename, clientname, "
+                "playduration, pauseduration) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (when, user, item_id or Seed.play_id, kind, name, device, client, minutes * 60, 0),
+                database="emby_test",
+            )
 
         def title(self, item_id, table="drama", **over):
-            row = {"id": item_id, "title": f"Show {item_id}", "episodes": 16, "ranking": 100, "best_ranking": 100,
-                   "popularity": 200, "best_popularity": 200, "country": "South Korea", "content_type": "Korean Drama",
-                   "record_type": "Drama", "synopsis": "A synopsis.", "released_at": date(2024, 1, 1),
-                   "url": f"/{item_id}-show-{item_id}", "genres": "Romance, Drama", "rating": 8.0, "best_rating": 8.0,
-                   "insert_ts": "2026-01-01", "update_ts": "2026-01-01", "checked_ts": None}
+            row = {
+                "id": item_id,
+                "title": f"Show {item_id}",
+                "episodes": 16,
+                "ranking": 100,
+                "best_ranking": 100,
+                "popularity": 200,
+                "best_popularity": 200,
+                "country": "South Korea",
+                "content_type": "Korean Drama",
+                "record_type": "Drama",
+                "synopsis": "A synopsis.",
+                "released_at": date(2024, 1, 1),
+                "url": f"/{item_id}-show-{item_id}",
+                "genres": "Romance, Drama",
+                "rating": 8.0,
+                "best_rating": 8.0,
+                "insert_ts": "2026-01-01",
+                "update_ts": "2026-01-01",
+                "checked_ts": None,
+            }
             row.update(over)
-            db.q(f"INSERT INTO {table} ({', '.join(COLS)}) VALUES ({', '.join(['%s'] * len(COLS))})",
-                 [row[c] for c in COLS])
+            db.q(
+                f"INSERT INTO {table} ({', '.join(COLS)}) VALUES ({', '.join(['%s'] * len(COLS))})",
+                [row[c] for c in COLS],
+            )
 
     return Seed()
 
@@ -59,8 +89,13 @@ def rows(result):
 
 def episodes(env, show, count, start, user="amy", minutes=40):
     for n in range(count):
-        env.play(start + timedelta(days=n), f"{show} - s01e{n + 1:02d} - Ep {n + 1}", user=user, minutes=minutes,
-                 item_id=hash((show, n)) % 10**9)
+        env.play(
+            start + timedelta(days=n),
+            f"{show} - s01e{n + 1:02d} - Ep {n + 1}",
+            user=user,
+            minutes=minutes,
+            item_id=hash((show, n)) % 10**9,
+        )
 
 
 def test_series_name_parsing():
@@ -79,7 +114,7 @@ def test_options_lists_users(env):
 
 def test_heatmap_maps_weekday_and_hour_and_uses_active_minutes(env):
     env.play(datetime(2026, 1, 5, 20, 15), minutes=90)  # Monday 20:00
-    env.play(datetime(2026, 1, 11, 9, 0), minutes=30)   # Sunday 09:00
+    env.play(datetime(2026, 1, 11, 9, 0), minutes=30)  # Sunday 09:00
     env.play(datetime(2026, 1, 6, 12, 0), kind="Audio", name="Song", minutes=600)  # music: not in the default group
     out = call("watch_heatmap")
     assert out["matrix"][0][20] == 1.5 and out["matrix"][6][9] == 0.5
@@ -106,7 +141,10 @@ def test_range_filter(env):
     env.play(datetime.now() - timedelta(days=10), minutes=60)
     env.play(datetime.now() - timedelta(days=200), minutes=60)
     env.play(datetime.now() - timedelta(days=800), minutes=60)
-    totals = {r: sum(map(sum, call("watch_heatmap", range=r)["matrix"])) for r in ("3 months", "12 months", "24 months", "All time")}
+    totals = {
+        r: sum(map(sum, call("watch_heatmap", range=r)["matrix"]))
+        for r in ("3 months", "12 months", "24 months", "All time")
+    }
     assert totals == {"3 months": 1.0, "12 months": 2.0, "24 months": 2.0, "All time": 3.0}
 
 
@@ -144,9 +182,9 @@ def test_device_split_groups_small_ones_into_other(env):
 def test_streaks_function():
     d = lambda n: date(2026, 1, n)  # noqa: E731  # pylint: disable=unnecessary-lambda-assignment
     assert insights_emby.streaks([], d(10)) == (0, None, 0)
-    assert insights_emby.streaks([d(1), d(2), d(3), d(7), d(8)], d(8)) == (3, d(1), 2)       # still going today
-    assert insights_emby.streaks([d(1), d(2), d(3), d(7), d(8)], d(9)) == (3, d(1), 2)       # ended yesterday
-    assert insights_emby.streaks([d(1), d(2), d(3), d(7), d(8)], d(11)) == (3, d(1), 0)      # broken
+    assert insights_emby.streaks([d(1), d(2), d(3), d(7), d(8)], d(8)) == (3, d(1), 2)  # still going today
+    assert insights_emby.streaks([d(1), d(2), d(3), d(7), d(8)], d(9)) == (3, d(1), 2)  # ended yesterday
+    assert insights_emby.streaks([d(1), d(2), d(3), d(7), d(8)], d(11)) == (3, d(1), 0)  # broken
     assert insights_emby.streaks([d(5)], d(5)) == (1, d(5), 1)
 
 
@@ -166,6 +204,7 @@ def test_binge_days_and_stats(env):
 
 # ---- joined with MDL -------------------------------------------------------------------------------------------
 
+
 def test_top_watched_matches_mdl_titles_and_computes_completion(env):
     env.title(1, title="Moonshine", episodes=10, rating=8.2, genres="Romance")
     env.title(2, title="Moonshine", episodes=16, rating=6.0, ranking=None)  # same name, worse: not chosen
@@ -176,8 +215,14 @@ def test_top_watched_matches_mdl_titles_and_computes_completion(env):
     out = call("top_watched")
     by_name = {r["name"]: r for r in rows(out["table"])}
     moon = by_name["Moonshine (KR)"]
-    assert (moon["hours"], moon["episodes_watched"], moon["completion"], moon["mdl_title"], moon["mdl_episodes"], moon["rating"]) == (
-        5.0, 5, 50.0, "Moonshine", 10, 8.2)
+    assert (
+        moon["hours"],
+        moon["episodes_watched"],
+        moon["completion"],
+        moon["mdl_title"],
+        moon["mdl_episodes"],
+        moon["rating"],
+    ) == (5.0, 5, 50.0, "Moonshine", 10, 8.2)
     assert moon["days_span"] == 5 and moon["mdl_url"] == "/1-show-1"
     assert by_name["Aladdin"]["completion"] == 100.0 and by_name["Stranger Things"]["mdl_title"] is None
     assert [r["name"] for r in rows(out["table"])][0] == "Moonshine (KR)"  # most hours first
@@ -206,11 +251,24 @@ def test_backlog_excludes_watched_filters_and_scores_genre_fit(env):
     env.title(3, title="New Thriller", episodes=12, genres="Thriller", rating=8.9, ranking=5)
     env.title(4, title="Too Long", episodes=40, genres="Romance", rating=9.5, ranking=1)
     env.title(5, title="Low Rated", episodes=12, genres="Romance", rating=7.0, ranking=2)
-    env.title(6, title="Not Out Yet", episodes=12, genres="Romance", rating=9.0, ranking=3, released_at=date.today() + timedelta(days=30))
-    env.title(7, title="Movie One", table="movie", record_type="Movie", episodes=1, genres="Romance", rating=8.9, ranking=4)
+    env.title(
+        6,
+        title="Not Out Yet",
+        episodes=12,
+        genres="Romance",
+        rating=9.0,
+        ranking=3,
+        released_at=date.today() + timedelta(days=30),
+    )
+    env.title(
+        7, title="Movie One", table="movie", record_type="Movie", episodes=1, genres="Romance", rating=8.9, ranking=4
+    )
     episodes(env, "Seen Romance", 3, datetime(2026, 1, 1, 20))
     out = rows(call("backlog", max_episodes=16, min_rating_x10=80))
-    assert [r["title"] for r in out] == ["New Romance", "New Thriller"]  # watched / long / low / unreleased / movie dropped
+    assert [r["title"] for r in out] == [
+        "New Romance",
+        "New Thriller",
+    ]  # watched / long / low / unreleased / movie dropped
     assert (out[0]["fit"], out[1]["fit"]) == (100.0, 0.0)
     assert [r["title"] for r in rows(call("backlog", genre="Thriller"))] == ["New Thriller"]
     assert "Movie One" in {r["title"] for r in rows(call("backlog", kind="Movie"))}

@@ -41,8 +41,38 @@ def show_page(page_type="Drama", episodes=16, synopsis="A full synopsis.", edit_
     """The parts of a MyDramaList show page the detail parser reads."""
     syn = ""
     if synopsis is not None:
-        tail = '<a href="/edit/titles/details?id=1&lang=en-US" class="text-primary">Edit Translation</a>' if edit_link else ""
+        tail = (
+            '<a href="/edit/titles/details?id=1&lang=en-US" class="text-primary">Edit Translation</a>'
+            if edit_link
+            else ""
+        )
         syn = f'<div class="show-synopsis">    <p> <span>{synopsis}</span> {tail}</p>  <ul id="langs"><li>English</li></ul>  </div>'
     eps = f'<li class="list-item p-a-0"><b class="inline">Episodes:</b> {episodes}</li>' if episodes is not None else ""
-    return (f'<html>{syn}<div class="show-detailsxss"><ul class="list m-a-0">'
-            f'<li class="list-item p-a-0"><b class="inline">Type:</b> {page_type}</li>{eps}</ul></div></html>')
+    return (
+        f'<html>{syn}<div class="show-detailsxss"><ul class="list m-a-0">'
+        f'<li class="list-item p-a-0"><b class="inline">Type:</b> {page_type}</li>{eps}</ul></div></html>'
+    )
+
+
+# Columns of the migrated MDL tables, in order, for the insight tests' row builders.
+COLS = (
+    "id",
+    "title",
+    "episodes",
+    "ranking",
+    "best_ranking",
+    "popularity",
+    "best_popularity",
+    "country",
+    "content_type",
+    "record_type",
+    "synopsis",
+    "released_at",
+    "url",
+    "genres",
+    "rating",
+    "best_rating",
+    "insert_ts",
+    "update_ts",
+    "checked_ts",
+)

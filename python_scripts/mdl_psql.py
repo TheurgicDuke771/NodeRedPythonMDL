@@ -2,7 +2,15 @@ from datetime import datetime
 from psycopg2.extras import execute_values
 from db_connection import get_db_connection
 from mdl_schema import (
-    COLUMNS, TABLES, UNKNOWN_DATE, clean_count, clean_id, clean_rank, clean_rating, clean_text, ensure_mdl_schema,
+    COLUMNS,
+    TABLES,
+    UNKNOWN_DATE,
+    clean_count,
+    clean_id,
+    clean_rank,
+    clean_rating,
+    clean_text,
+    ensure_mdl_schema,
 )
 from mdl_logging import get_logger
 
@@ -17,8 +25,19 @@ CUT_OFF_SYNOPSIS = """("{t}"."synopsis" IS NULL OR "{t}"."synopsis" IN ('No syno
                        OR "{t}"."synopsis" LIKE '%%...')"""
 
 # Columns whose change counts as "the data changed" (so update_ts moves); rankings are volatile but are data.
-CHANGE_COLUMNS = ("title", "ranking", "popularity", "rating", "released_at", "genres", "country",
-                  "content_type", "record_type", "url", "cover")
+CHANGE_COLUMNS = (
+    "title",
+    "ranking",
+    "popularity",
+    "rating",
+    "released_at",
+    "genres",
+    "country",
+    "content_type",
+    "record_type",
+    "url",
+    "cover",
+)
 
 
 def table_for(item_type: str) -> str:
@@ -76,14 +95,27 @@ def _to_row(item: dict) -> tuple:
         released_at = UNKNOWN_DATE
 
     values = (
-        item_id, clean_text(item.get("title"), "No working Title"), clean_count(item.get("episodes")), ranking,
-        ranking, popularity, popularity, clean_text(item.get("country"), "Country Name Not Found"),
-        clean_text(item.get("content_type"), "Content Type Not Found"), item_type,
-        clean_text(item.get("synopsis"), "No synopsis available"), released_at,
-        f"https://mydramalist.com{clean_text(item.get('url'), '')}", clean_text(item.get("genres"), "Default"),
+        item_id,
+        clean_text(item.get("title"), "No working Title"),
+        clean_count(item.get("episodes")),
+        ranking,
+        ranking,
+        popularity,
+        popularity,
+        clean_text(item.get("country"), "Country Name Not Found"),
+        clean_text(item.get("content_type"), "Content Type Not Found"),
+        item_type,
+        clean_text(item.get("synopsis"), "No synopsis available"),
+        released_at,
+        f"https://mydramalist.com{clean_text(item.get('url'), '')}",
+        clean_text(item.get("genres"), "Default"),
         clean_text(item.get("thumbnail"), "https://i.mydramalist.com/_4t.jpg"),
-        clean_text(item.get("cover"), "https://i.mydramalist.com/_4c.jpg"), rating, rating,
-        ETL_TIME, ETL_TIME, ETL_TIME,
+        clean_text(item.get("cover"), "https://i.mydramalist.com/_4c.jpg"),
+        rating,
+        rating,
+        ETL_TIME,
+        ETL_TIME,
+        ETL_TIME,
     )
     return table_for(item_type), values
 

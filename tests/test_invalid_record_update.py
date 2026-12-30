@@ -1,6 +1,7 @@
 # pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
 # (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """mdl_invalid_record_update: runs as a script, so each test runs it with a fake site."""
+
 import os
 import runpy
 import time
@@ -35,12 +36,16 @@ def test_200_stamps_checked_ts_404_marks_gone(db, make_item, monkeypatch):
     age(db, "movie", [3], 40)
     run_script(monkeypatch, FakeSession({url(1): 200, url(2): 404, url(3): 404}))
     assert db.one("SELECT checked_ts > now() - interval '1 minute' FROM drama WHERE id=1")
-    assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=1") == [(100, "2026-10-01", 8.5)]  # untouched data
+    assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=1") == [
+        (100, "2026-10-01", 8.5)
+    ]  # untouched data
     assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=2") == [(None, "9999-12-31", None)]
     assert db.one("SELECT ranking FROM movie WHERE id=3") is None
 
 
-@pytest.mark.parametrize("plan,gone", [(404, True), (410, True), (500, True), ([500, 200], False), ([500, 404], True), (503, False)])
+@pytest.mark.parametrize(
+    "plan,gone", [(404, True), (410, True), (500, True), ([500, 200], False), ([500, 404], True), (503, False)]
+)
 def test_what_counts_as_gone(db, make_item, monkeypatch, plan, gone):
     """MDL answers a missing title with 500; one 500 followed by a good page is just a hiccup."""
     inset_into_db([make_item(1)])
@@ -79,7 +84,9 @@ def test_a_network_error_does_not_lose_the_rest_of_the_batch(db, make_item, monk
     run_script(monkeypatch, FakeSession({url(1): 200, url(2): TimeoutError("timed out"), url(3): 404}))
     assert db.one("SELECT checked_ts > now() - interval '1 minute' FROM drama WHERE id=1")
     assert db.one("SELECT ranking FROM drama WHERE id=3") is None
-    assert db.one("SELECT checked_ts < now() - interval '30 days' FROM drama WHERE id=2") and "request failed" in logs.text
+    assert (
+        db.one("SELECT checked_ts < now() - interval '30 days' FROM drama WHERE id=2") and "request failed" in logs.text
+    )
 
 
 def test_stops_when_the_site_keeps_refusing(db, make_item, monkeypatch, logs):

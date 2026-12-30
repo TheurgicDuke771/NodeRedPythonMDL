@@ -8,6 +8,7 @@ New writes already store NULL (see clean_rank / clean_rating in mdl_schema.py), 
 live. The old unknown release date 2099-12-31 becomes 9999-12-31. Only those columns change: update_ts / checked_ts
 are left alone, and a second run changes nothing.
 """
+
 import argparse
 
 from db_connection import get_db_connection

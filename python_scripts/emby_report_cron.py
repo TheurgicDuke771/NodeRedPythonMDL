@@ -5,6 +5,7 @@ trimmed. The first run (empty table) or --full pulls everything; later runs ask 
 newer than the latest stored one (minus a day of overlap), and the unique key
 (datecreated, username, itemid, devicename) makes repeats harmless.
 """
+
 import os
 import sys
 import json
@@ -15,15 +16,23 @@ from dotenv import load_dotenv
 from db_connection import get_db_connection
 from mdl_logging import get_logger
 
-
 load_dotenv()
 log = get_logger()
 
 OVERLAP = timedelta(days=1)
 TIMEOUT = 60
 COLUMNS = (
-    "datecreated", "username", "itemid", "itemtype", "itemname", "playbackmethod",
-    "clientname", "devicename", "playduration", "pauseduration", "remoteaddress",
+    "datecreated",
+    "username",
+    "itemid",
+    "itemtype",
+    "itemname",
+    "playbackmethod",
+    "clientname",
+    "devicename",
+    "playduration",
+    "pauseduration",
+    "remoteaddress",
 )
 KEY = ("datecreated", "username", "itemid", "devicename")
 # The plugin returns UserId as UserName because of ReplaceUserId=True; same order as COLUMNS.

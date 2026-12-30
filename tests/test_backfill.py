@@ -1,6 +1,7 @@
 # pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
 # (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """mdl_dump_backfill against a small hand-made pg_dumpall file."""
+
 import pytest
 
 import mdl_dump_backfill as b
@@ -11,10 +12,45 @@ BKP_COLS = MDL_COLS.replace("record_type", "type")
 EMBY_COLS = "datecreated, username, itemid, itemtype, itemname, playbackmethod, clientname, devicename, playduration, pauseduration, remoteaddress"
 
 
-def mdl_row(row_id, title="T", eps="16", rank="50", best_rank="40", pop="60", best_pop="55", rtype="Drama",
-            syn="Full synopsis.", rating="8.5", best_rating="9", ins="2023-01-01 00:00:00", upd="2025-05-01 06:00:00"):
-    return "\t".join([str(row_id), title, eps, rank, best_rank, pop, best_pop, "South Korea", f"Korean {rtype}", rtype, syn,
-                      "2023-02-02", f"https://mydramalist.com/{row_id}-t", "Drama", "t", "c", rating, best_rating, ins, upd])
+def mdl_row(
+    row_id,
+    title="T",
+    eps="16",
+    rank="50",
+    best_rank="40",
+    pop="60",
+    best_pop="55",
+    rtype="Drama",
+    syn="Full synopsis.",
+    rating="8.5",
+    best_rating="9",
+    ins="2023-01-01 00:00:00",
+    upd="2025-05-01 06:00:00",
+):
+    return "\t".join(
+        [
+            str(row_id),
+            title,
+            eps,
+            rank,
+            best_rank,
+            pop,
+            best_pop,
+            "South Korea",
+            f"Korean {rtype}",
+            rtype,
+            syn,
+            "2023-02-02",
+            f"https://mydramalist.com/{row_id}-t",
+            "Drama",
+            "t",
+            "c",
+            rating,
+            best_rating,
+            ins,
+            upd,
+        ]
+    )
 
 
 def block(table, cols, rows):
@@ -49,15 +85,35 @@ def test_dry_run_rolls_everything_back(db, tmp_path):
 
 
 def test_apply_inserts_into_the_table_for_the_type(db, tmp_path):
-    path = dump(tmp_path, tv=[mdl_row(1, rtype="TV Show")], drama=[mdl_row(2), mdl_row(3, rtype="Special")], movie=[mdl_row(4, rtype="Movie")])
+    path = dump(
+        tmp_path,
+        tv=[mdl_row(1, rtype="TV Show")],
+        drama=[mdl_row(2), mdl_row(3, rtype="Special")],
+        movie=[mdl_row(4, rtype="Movie")],
+    )
     b.backfill_mdl(path, apply=True)
     assert counts(db) == {"tv": 1, "drama": 2, "movie": 1}
-    row = db.q("SELECT episodes, ranking, best_ranking, url, insert_ts::text, update_ts::text, checked_ts::text FROM drama WHERE id=2")[0]
-    assert row == (16, 50, 40, "https://mydramalist.com/2-t", "2023-01-01 00:00:00", "2025-05-01 06:00:00", "2025-05-01 06:00:00")
+    row = db.q(
+        "SELECT episodes, ranking, best_ranking, url, insert_ts::text, update_ts::text, checked_ts::text FROM drama WHERE id=2"
+    )[0]
+    assert row == (
+        16,
+        50,
+        40,
+        "https://mydramalist.com/2-t",
+        "2023-01-01 00:00:00",
+        "2025-05-01 06:00:00",
+        "2025-05-01 06:00:00",
+    )
 
 
 def test_second_apply_adds_nothing(db, tmp_path):
-    path = dump(tmp_path, drama=[mdl_row(1), mdl_row(2)], movie=[mdl_row(3, rtype="Movie")], bkp=[mdl_row(1, upd="2023-06-01 00:00:00")])
+    path = dump(
+        tmp_path,
+        drama=[mdl_row(1), mdl_row(2)],
+        movie=[mdl_row(3, rtype="Movie")],
+        bkp=[mdl_row(1, upd="2023-06-01 00:00:00")],
+    )
     b.backfill_mdl(path, apply=True)
     before = (counts(db), db.one("SELECT count(*) FROM title_history"))
     b.backfill_mdl(path, apply=True)
@@ -65,10 +121,16 @@ def test_second_apply_adds_nothing(db, tmp_path):
 
 
 def test_title_filed_under_two_types_keeps_the_newest(db, tmp_path):
-    path = dump(tmp_path, tv=[mdl_row(1, title="old as tv", rtype="TV Show", upd="2024-01-01 00:00:00")],
-                drama=[mdl_row(1, title="new as drama", rtype="Drama", upd="2025-03-01 00:00:00")])
+    path = dump(
+        tmp_path,
+        tv=[mdl_row(1, title="old as tv", rtype="TV Show", upd="2024-01-01 00:00:00")],
+        drama=[mdl_row(1, title="new as drama", rtype="Drama", upd="2025-03-01 00:00:00")],
+    )
     b.backfill_mdl(path, apply=True)
-    assert counts(db) == {"tv": 0, "drama": 1, "movie": 0} and db.one("SELECT title FROM drama WHERE id=1") == "new as drama"
+    assert (
+        counts(db) == {"tv": 0, "drama": 1, "movie": 0}
+        and db.one("SELECT title FROM drama WHERE id=1") == "new as drama"
+    )
 
 
 def test_type_decides_the_table_not_where_the_row_was_filed(db, tmp_path):
@@ -79,10 +141,25 @@ def test_type_decides_the_table_not_where_the_row_was_filed(db, tmp_path):
 def test_live_title_keeps_live_values_and_gains_what_the_dump_knows(db, make_item, tmp_path):
     inset_into_db([make_item(1, ranking=300, popularity=400, rating=7.0, title="Live title")])
     db.q("UPDATE drama SET insert_ts='2026-12-01'")
-    path = dump(tmp_path, drama=[mdl_row(1, title="Dump title", eps="12", best_rank="5", best_pop="9", best_rating="9.9",
-                                         syn="Full dump synopsis", ins="2022-01-01 00:00:00")])
+    path = dump(
+        tmp_path,
+        drama=[
+            mdl_row(
+                1,
+                title="Dump title",
+                eps="12",
+                best_rank="5",
+                best_pop="9",
+                best_rating="9.9",
+                syn="Full dump synopsis",
+                ins="2022-01-01 00:00:00",
+            )
+        ],
+    )
     b.backfill_mdl(path, apply=True)
-    row = db.q("SELECT title, ranking, rating, episodes, best_ranking, best_popularity, best_rating::float, synopsis, insert_ts::text FROM drama WHERE id=1")[0]
+    row = db.q(
+        "SELECT title, ranking, rating, episodes, best_ranking, best_popularity, best_rating::float, synopsis, insert_ts::text FROM drama WHERE id=1"
+    )[0]
     assert row == ("Live title", 300, 7.0, 12, 5, 9, 9.9, "Full dump synopsis", "2022-01-01 00:00:00")
 
 
@@ -100,13 +177,21 @@ def test_live_title_in_another_table_is_not_duplicated(db, make_item, tmp_path):
 
 
 def test_history_snapshots_from_main_and_bkp_without_repeats(db, tmp_path):
-    path = dump(tmp_path, drama=[mdl_row(1, rank="50", upd="2025-05-01 00:00:00")], bkp=[
-        mdl_row(1, rank="70", upd="2023-01-01 00:00:00"),
-        mdl_row(1, rank="70", upd="2023-03-01 00:00:00"),   # same values again -> skipped
-        mdl_row(1, rank="60", upd="2024-01-01 00:00:00")])
+    path = dump(
+        tmp_path,
+        drama=[mdl_row(1, rank="50", upd="2025-05-01 00:00:00")],
+        bkp=[
+            mdl_row(1, rank="70", upd="2023-01-01 00:00:00"),
+            mdl_row(1, rank="70", upd="2023-03-01 00:00:00"),  # same values again -> skipped
+            mdl_row(1, rank="60", upd="2024-01-01 00:00:00"),
+        ],
+    )
     b.backfill_mdl(path, apply=True)
     assert db.q("SELECT snapshot_date::text, ranking FROM title_history WHERE id=1 ORDER BY 1") == [
-        ("2023-01-01", 70), ("2024-01-01", 60), ("2025-05-01", 50)]
+        ("2023-01-01", 70),
+        ("2024-01-01", 60),
+        ("2025-05-01", 50),
+    ]
 
 
 def test_placeholders_and_empty_snapshots_are_not_history(db, tmp_path):
@@ -117,24 +202,45 @@ def test_placeholders_and_empty_snapshots_are_not_history(db, tmp_path):
 @pytest.mark.parametrize("marker", ["99999", "999999"])
 def test_the_dumps_not_ranked_markers_are_stored_as_null_everywhere(db, tmp_path, marker):
     """Both markers the old data used, in the live table, its best_* columns and the history."""
-    path = dump(tmp_path, drama=[mdl_row(1, rank=marker, pop=marker, best_rank=marker, best_pop=marker, rating="0",
-                                          best_rating="0", upd="2025-05-01 00:00:00")],
-                bkp=[mdl_row(1, rank="70", pop="90", upd="2023-01-01 00:00:00")])
+    path = dump(
+        tmp_path,
+        drama=[
+            mdl_row(
+                1,
+                rank=marker,
+                pop=marker,
+                best_rank=marker,
+                best_pop=marker,
+                rating="0",
+                best_rating="0",
+                upd="2025-05-01 00:00:00",
+            )
+        ],
+        bkp=[mdl_row(1, rank="70", pop="90", upd="2023-01-01 00:00:00")],
+    )
     b.backfill_mdl(path, apply=True)
-    assert db.q("SELECT ranking, best_ranking, popularity, best_popularity, rating, best_rating FROM drama WHERE id=1")[0] == (
-        None, None, None, None, None, None)
+    assert db.q("SELECT ranking, best_ranking, popularity, best_popularity, rating, best_rating FROM drama WHERE id=1")[
+        0
+    ] == (None, None, None, None, None, None)
     # the all-NULL 2025 snapshot carries no information and is skipped; the real 2023 one stays
     assert db.q("SELECT snapshot_date::text, ranking, popularity FROM title_history WHERE id=1 ORDER BY 1") == [
-        ("2023-01-01", 70, 90)]
+        ("2023-01-01", 70, 90)
+    ]
 
 
 def test_a_real_rank_next_to_the_markers_is_kept(db, tmp_path):
-    b.backfill_mdl(dump(tmp_path, drama=[mdl_row(1, rank="99998", pop="1", best_rank="12", best_pop="1", rating="7.5")]), apply=True)
+    b.backfill_mdl(
+        dump(tmp_path, drama=[mdl_row(1, rank="99998", pop="1", best_rank="12", best_pop="1", rating="7.5")]),
+        apply=True,
+    )
     assert db.q("SELECT ranking, best_ranking, popularity, rating FROM drama WHERE id=1")[0] == (99998, 12, 1, 7.5)
 
 
 def test_null_episodes_and_odd_text_load(db, tmp_path):
-    b.backfill_mdl(dump(tmp_path, drama=[mdl_row(1, eps="\\N", title="Quote\\' and \\\\ backslash", syn="Tab\\tinside")]), apply=True)
+    b.backfill_mdl(
+        dump(tmp_path, drama=[mdl_row(1, eps="\\N", title="Quote\\' and \\\\ backslash", syn="Tab\\tinside")]),
+        apply=True,
+    )
     assert db.q("SELECT episodes, title FROM drama")[0][0] is None
 
 
@@ -161,25 +267,43 @@ def emby_count(db):
 
 
 def test_emby_dry_run_then_apply_then_repeat(db, tmp_path):
-    path = dump(tmp_path, emby=[emby_row("2023-01-01 10:00:00.123456"), emby_row("2023-01-02 10:00:00")], emby_bkp=[emby_row("2022-01-01 10:00:00")])
+    path = dump(
+        tmp_path,
+        emby=[emby_row("2023-01-01 10:00:00.123456"), emby_row("2023-01-02 10:00:00")],
+        emby_bkp=[emby_row("2022-01-01 10:00:00")],
+    )
     b.backfill_emby(path, apply=False)
     assert emby_count(db) == 0
     b.backfill_emby(path, apply=True)
     assert emby_count(db) == 3
     b.backfill_emby(path, apply=True)
     assert emby_count(db) == 3
-    assert "playbackactivity_uq" in [r[0] for r in db.q("SELECT indexname FROM pg_indexes WHERE tablename='playbackactivity'", database="emby_test")]
+    assert "playbackactivity_uq" in [
+        r[0] for r in db.q("SELECT indexname FROM pg_indexes WHERE tablename='playbackactivity'", database="emby_test")
+    ]
 
 
 def test_emby_duplicates_between_dump_and_live_and_inside_dump(db, tmp_path):
-    db.q("INSERT INTO playbackactivity (datecreated, username, itemid, devicename) VALUES ('2023-01-01 10:00:00', 'u', 1, 'Mac')", database="emby_test")
-    path = dump(tmp_path, emby=[emby_row("2023-01-01 10:00:00"), emby_row("2023-01-03 10:00:00")], emby_bkp=[emby_row("2023-01-03 10:00:00")])
+    db.q(
+        "INSERT INTO playbackactivity (datecreated, username, itemid, devicename) VALUES ('2023-01-01 10:00:00', 'u', 1, 'Mac')",
+        database="emby_test",
+    )
+    path = dump(
+        tmp_path,
+        emby=[emby_row("2023-01-01 10:00:00"), emby_row("2023-01-03 10:00:00")],
+        emby_bkp=[emby_row("2023-01-03 10:00:00")],
+    )
     b.backfill_emby(path, apply=True)
     assert emby_count(db) == 2
 
 
 def test_emby_same_time_different_device_is_a_different_play(db, tmp_path):
-    b.backfill_emby(dump(tmp_path, emby=[emby_row("2023-01-01 10:00:00", device="Mac"), emby_row("2023-01-01 10:00:00", device="TV")]), apply=True)
+    b.backfill_emby(
+        dump(
+            tmp_path, emby=[emby_row("2023-01-01 10:00:00", device="Mac"), emby_row("2023-01-01 10:00:00", device="TV")]
+        ),
+        apply=True,
+    )
     assert emby_count(db) == 2
 
 

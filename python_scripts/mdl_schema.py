@@ -4,9 +4,27 @@ TABLES = ("tv", "drama", "movie")
 
 # Column order of tv / drama / movie (checked_ts is added by ensure_mdl_schema on older databases).
 COLUMNS = (
-    "id", "title", "episodes", "ranking", "best_ranking", "popularity", "best_popularity",
-    "country", "content_type", "record_type", "synopsis", "released_at", "url", "genres",
-    "thumbnail", "cover", "rating", "best_rating", "insert_ts", "update_ts", "checked_ts",
+    "id",
+    "title",
+    "episodes",
+    "ranking",
+    "best_ranking",
+    "popularity",
+    "best_popularity",
+    "country",
+    "content_type",
+    "record_type",
+    "synopsis",
+    "released_at",
+    "url",
+    "genres",
+    "thumbnail",
+    "cover",
+    "rating",
+    "best_rating",
+    "insert_ts",
+    "update_ts",
+    "checked_ts",
 )
 
 # "Not ranked" and "not rated" are stored as NULL, in the tables and in title_history. Older data used 999999
@@ -76,8 +94,7 @@ def ensure_mdl_schema(cur) -> None:
         if cur.fetchone() is None:
             cur.execute(f"ALTER TABLE {table} ADD COLUMN checked_ts timestamp")
             cur.execute(f"UPDATE {table} SET checked_ts = update_ts")
-    cur.execute(
-        """
+    cur.execute("""
         CREATE TABLE IF NOT EXISTS title_history (
             id            integer NOT NULL,
             snapshot_date date    NOT NULL,
@@ -86,5 +103,4 @@ def ensure_mdl_schema(cur) -> None:
             rating        numeric(4,2),
             PRIMARY KEY (id, snapshot_date)
         )
-        """
-    )
+        """)

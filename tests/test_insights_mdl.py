@@ -1,18 +1,19 @@
 # pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
 # (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """Dashboard insight views built from the MDL tables (real Postgres, seeded with small known data)."""
+
 import json
 from datetime import date, timedelta
 
 import pytest
+
+from helpers import COLS
 
 import insights_core
 import insights_mdl
 from mdl_schema import ensure_mdl_schema
 
 TODAY = date.today()
-COLS = ("id", "title", "episodes", "ranking", "best_ranking", "popularity", "best_popularity", "country", "content_type",
-        "record_type", "synopsis", "released_at", "url", "genres", "rating", "best_rating", "insert_ts", "update_ts", "checked_ts")
 
 
 @pytest.fixture
@@ -28,18 +29,38 @@ def mdl(db):
 
     class Seed:
         def title(self, item_id, table="drama", **over):
-            row = {"id": item_id, "title": f"Show {item_id}", "episodes": 16, "ranking": 100, "best_ranking": 100,
-                   "popularity": 200, "best_popularity": 200, "country": "South Korea", "content_type": "Korean Drama",
-                   "record_type": "Drama", "synopsis": "A synopsis.", "released_at": date(2024, 1, 1),
-                   "url": f"/{item_id}-show-{item_id}", "genres": "Romance, Drama", "rating": 8.0, "best_rating": 8.0,
-                   "insert_ts": "2026-01-01", "update_ts": "2026-01-01", "checked_ts": None}
+            row = {
+                "id": item_id,
+                "title": f"Show {item_id}",
+                "episodes": 16,
+                "ranking": 100,
+                "best_ranking": 100,
+                "popularity": 200,
+                "best_popularity": 200,
+                "country": "South Korea",
+                "content_type": "Korean Drama",
+                "record_type": "Drama",
+                "synopsis": "A synopsis.",
+                "released_at": date(2024, 1, 1),
+                "url": f"/{item_id}-show-{item_id}",
+                "genres": "Romance, Drama",
+                "rating": 8.0,
+                "best_rating": 8.0,
+                "insert_ts": "2026-01-01",
+                "update_ts": "2026-01-01",
+                "checked_ts": None,
+            }
             row.update(over)
-            db.q(f"INSERT INTO {table} ({', '.join(COLS)}) VALUES ({', '.join(['%s'] * len(COLS))})",
-                 [row[c] for c in COLS])
+            db.q(
+                f"INSERT INTO {table} ({', '.join(COLS)}) VALUES ({', '.join(['%s'] * len(COLS))})",
+                [row[c] for c in COLS],
+            )
 
         def history(self, item_id, day, ranking=None, popularity=None, rating=None):
-            db.q("INSERT INTO title_history (id, snapshot_date, ranking, popularity, rating) VALUES (%s,%s,%s,%s,%s)",
-                 (item_id, day, ranking, popularity, rating))
+            db.q(
+                "INSERT INTO title_history (id, snapshot_date, ranking, popularity, rating) VALUES (%s,%s,%s,%s,%s)",
+                (item_id, day, ranking, popularity, rating),
+            )
 
     return Seed()
 
@@ -54,6 +75,7 @@ def rows(result):
 
 
 # ---- catalogue -------------------------------------------------------------------------------------------------
+
 
 def test_genre_mix_is_a_share_of_each_countrys_ranked_titles(mdl):
     for i in range(1, 5):  # 4 Korean dramas: 3 romance, 1 thriller
@@ -96,7 +118,15 @@ def test_episode_buckets(mdl):
         mdl.title(i, episodes=eps)
     out = call("episodes_hist")[0]
     assert dict(zip(out["labels"], out["data"][0])) == {
-        "1-4": 2, "5-8": 1, "9-12": 1, "13-16": 2, "17-20": 1, "21-30": 1, "31-50": 1, "51+": 1}
+        "1-4": 2,
+        "5-8": 1,
+        "9-12": 1,
+        "13-16": 2,
+        "17-20": 1,
+        "21-30": 1,
+        "31-50": 1,
+        "51+": 1,
+    }
 
 
 def test_rating_by_length_averages_rated_titles_only(mdl):
@@ -130,6 +160,7 @@ def test_type_mix_counts_by_type(mdl):
 
 # ---- data health -----------------------------------------------------------------------------------------------
 
+
 def test_freshness_buckets_and_gaps(mdl, db):
     for i, days_ago in ((1, None), (2, 0), (3, 3), (4, 20), (5, 60), (6, 200)):
         mdl.title(i)
@@ -161,13 +192,16 @@ def test_unannounced_modes(mdl):
 
 # ---- movement --------------------------------------------------------------------------------------------------
 
+
 def seed_movement(mdl):
-    mdl.title(1, ranking=50, rating=8.5, popularity=60)   # climbed 400 -> 50
+    mdl.title(1, ranking=50, rating=8.5, popularity=60)  # climbed 400 -> 50
     mdl.title(2, ranking=900, rating=7.0, popularity=90)  # fell 100 -> 900
     mdl.title(3, ranking=10, country="China", rating=9.0)  # one snapshot only: no movement
     for item_id, before, after in ((1, 400, 50), (2, 100, 900)):
         mdl.history(item_id, date(2025, 5, 19), ranking=before, popularity=before, rating=7.5)
-        mdl.history(item_id, TODAY - timedelta(days=2), ranking=after, popularity=after, rating=8.5 if item_id == 1 else 7.0)
+        mdl.history(
+            item_id, TODAY - timedelta(days=2), ranking=after, popularity=after, rating=8.5 if item_id == 1 else 7.0
+        )
     mdl.history(3, date(2025, 5, 19), ranking=10)
 
 
@@ -258,8 +292,8 @@ def test_rising_only_recent_and_ranked(mdl):
 
 
 def test_peak_vs_now(mdl):
-    mdl.title(1, best_ranking=20, ranking=700)   # slipped 680
-    mdl.title(2, best_ranking=20, ranking=30)    # barely moved
+    mdl.title(1, best_ranking=20, ranking=700)  # slipped 680
+    mdl.title(2, best_ranking=20, ranking=30)  # barely moved
     mdl.title(3, best_ranking=5000, ranking=9000)  # never a top-500 title
     mdl.title(4, best_ranking=20, ranking=None)  # currently unranked: not comparable
     out = rows(call("peak_vs_now", peak=500, min_slip=100))
@@ -267,6 +301,7 @@ def test_peak_vs_now(mdl):
 
 
 # ---- the runner ------------------------------------------------------------------------------------------------
+
 
 def test_every_view_returns_the_declared_shape_on_empty_tables(mdl):
     for name, (kind, _fn) in insights_core.VIEWS.items():
@@ -301,8 +336,14 @@ def test_script_prints_json_and_rejects_bad_requests():
     cwd = os.path.dirname(script)
 
     def run(arg):
-        return subprocess.run([sys.executable, script, arg], cwd=cwd, capture_output=True, text=True, check=False,
-                              env={**os.environ, "PG_PORT": "1", "PG_CONNECT_TIMEOUT": "1"})
+        return subprocess.run(
+            [sys.executable, script, arg],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**os.environ, "PG_PORT": "1", "PG_CONNECT_TIMEOUT": "1"},
+        )
 
     for bad in ("not json", '{"view": "nope"}', "[1]"):
         r = run(bad)
