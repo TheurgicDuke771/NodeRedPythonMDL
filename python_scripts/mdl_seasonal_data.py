@@ -7,9 +7,11 @@ import time
 from datetime import datetime
 from html import unescape
 from curl_cffi import requests as cffi_requests
+from mdl_logging import get_logger
+
+log = get_logger()
 
 
-ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 BASE_URL = "https://mydramalist.com"
 
 # "Korean Drama" on the calendar card -> the country names the old API returned.
@@ -127,7 +129,7 @@ def _fetch_calendar(scraper, year: int, quarter: int) -> list:
                 raise Exception(f"URL: {response.url}. No shows found in the page (layout may have changed)")
             return items
         if attempt < len(RETRY_DELAYS):
-            print(f"{ETL_TIME} WARNING: Status {response.status_code} for {page_url}, retrying")
+            log.warning(f"Status {response.status_code} for {page_url}, retrying")
     raise Exception(f"URL: {response.url}. Status: {response.status_code}")
 
 
@@ -158,9 +160,9 @@ def get_seasonal_data(year: int = None, quarter: int = None, scraper=None) -> li
             os.replace(cache_file + ".tmp", cache_file)
             return items
     except Exception as e:
-        print(f"{ETL_TIME} ERROR: Got error while fetching calendar data. {str(e)}")
+        log.error(f"Got error while fetching calendar data. {str(e)}", exc_info=True)
         if _age(cache_file) < STALE_MAX_AGE:
-            print(f"{ETL_TIME} WARNING: Using cached data from {datetime.fromtimestamp(os.path.getmtime(cache_file))}")
+            log.warning(f"Using cached data from {datetime.fromtimestamp(os.path.getmtime(cache_file))}")
             return _read_json(cache_file)
         return []
     finally:

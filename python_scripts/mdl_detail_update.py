@@ -16,6 +16,9 @@ from curl_cffi import requests as cffi_requests
 
 from db_connection import get_db_connection
 from mdl_psql import TABLES, move_if_reclassified, table_for
+from mdl_logging import get_logger
+
+log = get_logger()
 
 ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -68,7 +71,7 @@ def main() -> None:
                 todo += [(table, row_id, url) for row_id, url in cur.fetchall()]
             if args.limit:
                 todo = todo[: args.limit]
-            print(f"{ETL_TIME} INFO: [{mode}] {len(todo)} rows need details")
+            log.info(f"[{mode}] {len(todo)} rows need details")
 
             for table, item_id, url in todo:
                 conn.commit()  # never sit idle in a transaction while pausing (it would block schema changes)
@@ -85,7 +88,7 @@ def main() -> None:
                     record_type = PAGE_TYPE_TO_RECORD_TYPE.get(detail["page_type"])
                     if record_type and table_for(record_type) != table:
                         target = table_for(record_type)
-                        print(f"{ETL_TIME} INFO: id {item_id}: {table} -> {target} (page says {detail['page_type']})")
+                        log.info(f"id {item_id}: {table} -> {target} (page says {detail['page_type']})")
                         if args.apply:
                             move_if_reclassified(cur, item_id, target)
                         moved += 1
@@ -101,10 +104,10 @@ def main() -> None:
                         sets.append('"record_type" = %s')
                         values.append(record_type)
                     if not sets:
-                        print(f"{ETL_TIME} WARNING: id {item_id}: nothing found on {url}")
+                        log.warning(f"id {item_id}: nothing found on {url}")
                         continue
-                    print(
-                        f"{ETL_TIME} INFO: id {item_id} ({target}): episodes={detail['episodes']} "
+                    log.info(
+                        f"id {item_id} ({target}): episodes={detail['episodes']} "
                         f"synopsis={len(detail['synopsis'] or '')} chars"
                     )
                     if args.apply:
@@ -114,13 +117,13 @@ def main() -> None:
                     changed += 1
                 except Exception as e:
                     failed += 1
-                    print(f"{ETL_TIME} WARNING: id {item_id} {url}: {e}")
+                    log.warning(f"id {item_id} {url}: {e}")
                     if args.apply:
                         conn.rollback()
     finally:
         conn.close()
         scraper.close()
-    print(f"{ETL_TIME} INFO: [{mode}] fetched {fetched}, would change/changed {changed}, retyped {moved}, failed {failed}")
+    log.info(f"[{mode}] fetched {fetched}, would change/changed {changed}, retyped {moved}, failed {failed}")
 
 
 if __name__ == "__main__":

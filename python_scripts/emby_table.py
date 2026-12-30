@@ -1,7 +1,14 @@
+import os
+
+os.environ.setdefault("MDL_LOG_STREAM", "stderr")  # stdout carries the JSON for Node-RED; logs must not mix into it
 import pandas as pd
 from db_connection import get_db_connection
+from mdl_logging import get_logger
+
+log = get_logger()
 
 
+conn = cur = None
 try:
     conn = get_db_connection(system_name="EMBY")
 
@@ -16,8 +23,11 @@ try:
     print(df.to_json(orient="records"))
 
 except Exception as e:
-    print(str(e))
+    log.error(str(e), exc_info=True)
+    print("[]")  # keep stdout valid JSON for the dashboard
 
 finally:
-    cur.close()
-    conn.close()
+    if cur is not None:
+        cur.close()
+    if conn is not None:
+        conn.close()

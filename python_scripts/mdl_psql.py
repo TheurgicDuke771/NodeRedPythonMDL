@@ -2,6 +2,9 @@ from datetime import datetime
 from psycopg2.extras import execute_values
 from db_connection import get_db_connection
 from mdl_schema import COLUMNS, TABLES, UNRANKED, ensure_mdl_schema
+from mdl_logging import get_logger
+
+log = get_logger()
 
 
 ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -40,7 +43,7 @@ def move_ids(cur, ids: list, table_name: str) -> int:
         )
         cur.execute(f'DELETE FROM {other} WHERE "id" = ANY(%s) RETURNING "id"', (ids,))
         for (item_id,) in cur.fetchall():
-            print(f"{ETL_TIME} INFO: Moved id {item_id} from {other} to {table_name} (type changed on MDL)")
+            log.info(f"Moved id {item_id} from {other} to {table_name} (type changed on MDL)")
             moved += 1
     return moved
 
@@ -133,7 +136,7 @@ def inset_into_db(content_list: list) -> int:
             table, values = _to_row(item)
             rows[values[0]] = (table, values)
         except Exception as e:
-            print(f"{ETL_TIME} WARNING: {str(e)}")
+            log.warning(f"{str(e)}")
     if not rows:
         return 0
 
@@ -158,5 +161,5 @@ def inset_into_db(content_list: list) -> int:
         return len(rows)
 
     except Exception as e:
-        print(f"{ETL_TIME} ERROR: {str(e)}")
+        log.error(f"{str(e)}", exc_info=True)
         return 0
