@@ -3,14 +3,12 @@
 from datetime import date, datetime, timezone
 
 from insights_core import (
-    UNRANKED,
     chart,
     choice,
     col,
     dict_rows,
     filters,
     integer,
-    ranked,
     split_genres,
     table,
     text,
@@ -56,9 +54,9 @@ def genre_mix(ctx, params):
         f"""SELECT country, genres FROM (
                 SELECT country, genres, row_number() OVER (PARTITION BY country ORDER BY ranking) AS pos
                 FROM {titles_sql()}
-                {where(kind_sql + ["ranking <> %s", "country = ANY(%s)"])}
+                {where(kind_sql + ["ranking IS NOT NULL", "country = ANY(%s)"])}
             ) ranked_titles WHERE pos <= %s""",
-        args + [UNRANKED, countries, top],
+        args + [countries, top],
     )
     per_country, totals = {c: {} for c in countries}, {c: 0 for c in countries}
     for country, genres in cur.fetchall():
@@ -196,8 +194,6 @@ def unannounced(ctx, params):
     rows = [
         dict(
             r,
-            ranking=ranked(r["ranking"]),
-            popularity=ranked(r["popularity"]),
             rating=float(r["rating"]) if r["rating"] else None,
         )
         for r in dict_rows(cur)
@@ -217,8 +213,6 @@ def unannounced(ctx, params):
 
 # ---- movement over time ----------------------------------------------------------------------------------------
 
-# title_history written from the old dump uses 99999 for "not ranked"; the live tables use 999999.
-HISTORY_UNRANKED = (99999, UNRANKED, 0)
 METRICS = {  # name -> (title_history column, lower_is_better)
     "Ranking": ("ranking", True),
     "Popularity": ("popularity", True),
@@ -264,7 +258,7 @@ def movers_sql(column, delta, cutoff, filter_sql, order):
     """Placeholders: the cutoff twice (baseline pick), then the filters' args, then the cutoff once (WHERE)."""
     titles = titles_sql("id, title, url, country, record_type", alias="t")
     return f"""WITH h AS (SELECT id, snapshot_date d, {column} v FROM title_history
-              WHERE {column} IS NOT NULL AND {column} NOT IN {HISTORY_UNRANKED}),
+              WHERE {column} IS NOT NULL),
         l AS (SELECT DISTINCT ON (id) id, d, v FROM h ORDER BY id, d DESC),
         b AS (SELECT DISTINCT ON (h.id) h.id, h.d, h.v FROM h JOIN l ON l.id = h.id WHERE h.d < l.d
               ORDER BY h.id, (h.d < {cutoff}) DESC, CASE WHEN h.d < {cutoff} THEN h.d END DESC, h.d ASC)
@@ -292,8 +286,8 @@ def title_trend(ctx, params):
     cur.execute(
         f"""SELECT id, title, country, record_type, ranking, popularity, rating FROM {titles_sql()}
             WHERE title ILIKE %s
-            ORDER BY (lower(title) = lower(%s)) DESC, (ranking = %s), ranking LIMIT 8""",
-        (like, query, UNRANKED),
+            ORDER BY (lower(title) = lower(%s)) DESC, ranking NULLS LAST LIMIT 8""",
+        (like, query),
     )
     matches = dict_rows(cur)
     if not matches:
@@ -308,11 +302,11 @@ def title_trend(ctx, params):
     for day, rk, pop, rating in history:
         stamp = to_ms(day)
         for key, value in (("ranking", rk), ("popularity", pop), ("rating", rating)):
-            if value is not None and value not in HISTORY_UNRANKED:
+            if value is not None:
                 points[key].append({"x": stamp, "y": float(value)})
     now_ms = to_ms(date.today())
     for key, line in points.items():  # the current value closes each line
-        current = ranked(best[key]) if key != "rating" else (float(best[key]) if best[key] else None)
+        current = best[key]
         if current is not None and (not line or line[-1]["x"] < now_ms):
             line.append({"x": now_ms, "y": float(current)})
     others = [m["title"] + f" ({m['country']}, {m['record_type']})" for m in matches[1:]]
@@ -340,14 +334,11 @@ def rising(ctx, params):
         f"""SELECT title, url, country, record_type, episodes, released_at, ranking, popularity, rating,
                    (current_date - released_at) AS age_days
             FROM {titles_sql()}
-            {where(sql + ['released_at BETWEEN current_date - %s AND current_date', 'ranking <> %s', 'ranking <= %s'])}
+            {where(sql + ['released_at BETWEEN current_date - %s AND current_date', 'ranking <= %s'])}
             ORDER BY ranking LIMIT 500""",
-        args + [days, UNRANKED, top],
+        args + [days, top],
     )
-    rows = [
-        dict(r, popularity=ranked(r["popularity"]), rating=float(r["rating"]) if r["rating"] else None)
-        for r in dict_rows(cur)
-    ]
+    rows = [dict(r, rating=float(r["rating"]) if r["rating"] else None) for r in dict_rows(cur)]
     return table(
         [
             col("title", "Title", 260, link="url"),
@@ -372,10 +363,10 @@ def peak_vs_now(ctx, params):
         f"""SELECT title, url, country, record_type, best_ranking, ranking, (ranking - best_ranking) AS slip,
                    best_rating, rating, released_at
             FROM {titles_sql()}
-            {where(sql + ['best_ranking IS NOT NULL', 'best_ranking <> %s', 'best_ranking <= %s', 'ranking <> %s',
+            {where(sql + ['best_ranking <= %s', 'ranking IS NOT NULL',
                           'ranking - best_ranking >= %s'])}
             ORDER BY slip DESC LIMIT 500""",
-        args + [UNRANKED, peak, UNRANKED, slip],
+        args + [peak, slip],
     )
     rows = [
         dict(

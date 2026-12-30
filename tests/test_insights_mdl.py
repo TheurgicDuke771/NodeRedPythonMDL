@@ -59,7 +59,7 @@ def test_genre_mix_is_a_share_of_each_countrys_ranked_titles(mdl):
     for i in range(1, 5):  # 4 Korean dramas: 3 romance, 1 thriller
         mdl.title(i, ranking=i, genres="Romance, Drama" if i < 4 else "Thriller")
     mdl.title(10, ranking=1, country="China", genres="Historical")
-    mdl.title(11, ranking=999999, genres="Romance")  # unranked: ignored
+    mdl.title(11, ranking=None, genres="Romance")  # unranked: ignored
     out = call("genre_mix", top=500)[0]
     assert out["series"][:2] == ["South Korea", "China"]
     k = out["data"][0]
@@ -180,18 +180,18 @@ def test_movers_ranking_improved_and_declined(mdl):
     assert (worse[0]["title"], worse[0]["change"]) == ("Show 2", -800.0)
 
 
-def test_movers_ignore_the_unranked_placeholders_in_history(mdl):
+def test_movers_skip_titles_that_were_unranked_before(mdl):
+    """A NULL in the history means 'not ranked then', so there is nothing to compare with."""
     mdl.title(1, ranking=50, popularity=60)
-    mdl.history(1, date(2025, 5, 19), ranking=99999, popularity=99999)   # old dump: 'not ranked'
-    mdl.history(1, TODAY - timedelta(days=2), ranking=50, popularity=60)
+    mdl.history(1, date(2025, 5, 19), ranking=None, popularity=None, rating=7.0)
+    mdl.history(1, TODAY - timedelta(days=2), ranking=50, popularity=60, rating=7.0)
     mdl.title(2, ranking=40, popularity=70)
     mdl.history(2, date(2025, 5, 19), ranking=300, popularity=900)
     mdl.history(2, TODAY - timedelta(days=2), ranking=40, popularity=70)
     for metric in ("Ranking", "Popularity"):
         assert [r["title"] for r in rows(call("movers", metric=metric))] == ["Show 2"], metric
     trend = call("title_trend", query="Show 1")
-    assert 99999.0 not in [p["y"] for p in trend["ranking"][0]["data"][0]]
-    assert 99999.0 not in [p["y"] for p in trend["popularity"][0]["data"][0]]
+    assert {p["y"] for p in trend["ranking"][0]["data"][0]} == {50.0}  # the NULL point is not drawn
 
 
 def test_movers_rating_is_higher_is_better(mdl):
@@ -228,7 +228,7 @@ def test_movers_country_filter_and_unknown_choices_fall_back(mdl):
 
 def test_title_trend_best_match_and_history(mdl):
     mdl.title(1, title="Love Story", ranking=10, popularity=20, rating=9.0)
-    mdl.title(2, title="Love Story 2", ranking=999999, popularity=999999, rating=0)
+    mdl.title(2, title="Love Story 2", ranking=None, popularity=None, rating=None)
     mdl.history(1, date(2025, 5, 19), ranking=400, popularity=500, rating=8.0)
     mdl.history(1, date(2026, 1, 5), ranking=100, popularity=300, rating=8.6)
     out = call("title_trend", query="love story")
@@ -249,7 +249,7 @@ def test_title_trend_messages_and_wildcards(mdl):
 
 def test_rising_only_recent_and_ranked(mdl):
     mdl.title(1, released_at=TODAY - timedelta(days=30), ranking=5)
-    mdl.title(2, released_at=TODAY - timedelta(days=30), ranking=999999)
+    mdl.title(2, released_at=TODAY - timedelta(days=30), ranking=None)
     mdl.title(3, released_at=TODAY - timedelta(days=900), ranking=1)
     mdl.title(4, released_at=TODAY - timedelta(days=10), ranking=900)
     out = rows(call("rising", days=180, top=500))
@@ -261,7 +261,7 @@ def test_peak_vs_now(mdl):
     mdl.title(1, best_ranking=20, ranking=700)   # slipped 680
     mdl.title(2, best_ranking=20, ranking=30)    # barely moved
     mdl.title(3, best_ranking=5000, ranking=9000)  # never a top-500 title
-    mdl.title(4, best_ranking=20, ranking=999999)  # currently unranked: not comparable
+    mdl.title(4, best_ranking=20, ranking=None)  # currently unranked: not comparable
     out = rows(call("peak_vs_now", peak=500, min_slip=100))
     assert [(r["title"], r["slip"]) for r in out] == [("Show 1", 680)]
 

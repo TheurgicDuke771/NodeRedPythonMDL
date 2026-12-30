@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from db_connection import get_db_connection
 from mdl_logging import get_logger
-from mdl_schema import TABLES, UNRANKED
+from mdl_schema import TABLES
 
 log = get_logger()
 
@@ -112,10 +112,6 @@ def norm_title(name):
     """Loose key for matching a title across Emby and MDL: lower-case letters/digits only, no '(2022)' / '(KR)'."""
     name = re.sub(r"\s*\((?:\d{4}|[A-Za-z]{2,3})\)\s*$", "", name or "")
     return re.sub(r"[^a-z0-9]", "", name.lower())
-
-
-def ranked(value):
-    return None if value in (None, UNRANKED, 0) else value
 
 
 # ---- output shapes -------------------------------------------------------------------------------------------
