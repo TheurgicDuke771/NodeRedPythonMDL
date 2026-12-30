@@ -95,8 +95,8 @@ def get_logger() -> logging.Logger:
             os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
             rotating = logging.handlers.RotatingFileHandler(
                 path,
-                maxBytes=int(os.getenv("LOG_MAX_BYTES", 5 * 1024 * 1024)),
-                backupCount=int(os.getenv("LOG_BACKUPS", 5)),
+                maxBytes=int(os.getenv("LOG_MAX_BYTES", str(5 * 1024 * 1024))),
+                backupCount=int(os.getenv("LOG_BACKUPS", "5")),
                 encoding="utf-8",
             )
             rotating.setFormatter(formatter)
