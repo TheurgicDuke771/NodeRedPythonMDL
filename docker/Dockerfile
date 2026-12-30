@@ -1,9 +1,9 @@
 # Node-RED (Debian) + Python venv for NodeRedPythonMDL
 # Pinned to the version the stack was built with; bump deliberately.
-FROM nodered/node-red:5.0.10-debian
+FROM nodered/node-red:5.0.12-debian
 
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends python3-venv \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends python3-venv \
     && apt-get clean
 
 # Python venv with the project's requirements (pythonshell nodes point at /opt/mdlenv)
