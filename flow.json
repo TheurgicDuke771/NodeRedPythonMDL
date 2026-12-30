@@ -1389,6 +1389,13 @@
         "info": "Generated dashboard insight pages."
     },
     {
+        "id": "ins_z_health",
+        "type": "tab",
+        "label": "Insights: Data Health",
+        "disabled": false,
+        "info": "Generated dashboard insight pages."
+    },
+    {
         "id": "ins_uitab_catalogue",
         "type": "ui_tab",
         "name": "MDL Catalogue",
@@ -3281,6 +3288,547 @@
         "wires": [
             [
                 "ins_fn_006"
+            ]
+        ]
+    },
+    {
+        "id": "ins_uitab_health",
+        "type": "ui_tab",
+        "name": "Data Health",
+        "icon": "healing",
+        "order": 12,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "ins_ctl_003",
+        "type": "function",
+        "z": "ins_z_health",
+        "name": "Data Health: requests",
+        "func": "// Which dashboard widgets (views) re-run when a filter changes, and the filter values they are sent.\nconst USES = {\"freshness\": [], \"unannounced\": [\"country\", \"kind\", \"mode\"]};\nconst store = flow.get(\"f_health\") || {};\nconst topic = msg.topic;\nconst all = topic === \"refresh\" || topic === \"init\";\nif (!all && topic) { store[topic] = msg.payload; flow.set(\"f_health\", store); }\nconst out = Object.keys(USES).map(view => {\n    if (!all && !USES[view].includes(topic)) { return null; }\n    const req = {};\n    USES[view].forEach(k => { if (store[k] !== undefined && store[k] !== \"\") { req[k] = store[k]; } });\n    req.view = view;\n    return { payload: JSON.stringify(req) };\n});\nreturn out;",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 230,
+        "y": 60,
+        "wires": [
+            [
+                "ins_py_010"
+            ],
+            [
+                "ins_py_011"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_005",
+        "type": "inject",
+        "z": "ins_z_health",
+        "name": "refresh",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "3600",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 12,
+        "topic": "refresh",
+        "x": 130,
+        "y": 40,
+        "wires": [
+            [
+                "ins_ctl_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_health_filters",
+        "type": "ui_group",
+        "name": "Filters",
+        "tab": "ins_uitab_health",
+        "order": 1,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_btn_003",
+        "type": "ui_button",
+        "z": "ins_z_health",
+        "name": "Refresh",
+        "group": "ins_grp_health_filters",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Refresh",
+        "tooltip": "Reload this page",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "refresh",
+        "payload": "refresh",
+        "payloadType": "str",
+        "topic": "refresh",
+        "topicType": "str",
+        "x": 560,
+        "y": 125,
+        "wires": [
+            [
+                "ins_ctl_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_health_1",
+        "type": "ui_group",
+        "name": "Time since each title was last checked",
+        "tab": "ins_uitab_health",
+        "order": 2,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_ch_009",
+        "type": "ui_chart",
+        "z": "ins_z_health",
+        "name": "",
+        "group": "ins_grp_health_1",
+        "order": 1,
+        "width": 15,
+        "height": 7,
+        "label": "Rows by time since last check",
+        "chartType": "bar",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_fn_007",
+        "type": "function",
+        "z": "ins_z_health",
+        "name": "table columns",
+        "func": "// Turns {columns, rows} from dash_insight.py into ui_table data with sortable, filterable columns.\nconst d = msg.payload;\nif (!d || !Array.isArray(d.rows)) { msg.payload = []; return msg; }\nconst columns = d.columns.map(c => {\n    const o = {\n        field: c.field, title: c.title, sorter: c.num ? \"number\" : \"string\",\n        headerFilter: c.num ? \"number\" : \"input\", headerFilterPlaceholder: c.num ? \"min\" : \"filter\",\n    };\n    if (c.num) { o.headerFilterFunc = \">=\"; }\n    o.minWidth = 70;\n    o.widthGrow = c.link || c.field === \"title\" || c.field === \"name\" ? 3 : 1;\n    if (c.link) {\n        o.formatter = \"link\";\n        o.formatterParams = { urlField: c.link, urlPrefix: \"https://mydramalist.com\", target: \"_blank\" };\n    }\n    return o;\n});\nmsg.ui_control = { tabulator: { columns: columns, layout: \"fitColumns\" }, customHeight: 12 };\nmsg.payload = d.rows;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1060,
+        "y": 100,
+        "wires": [
+            [
+                "ins_tb_004"
+            ]
+        ]
+    },
+    {
+        "id": "ins_tb_004",
+        "type": "ui_table",
+        "z": "ins_z_health",
+        "group": "ins_grp_health_1",
+        "name": "",
+        "order": 2,
+        "width": 15,
+        "height": 5,
+        "columns": [],
+        "outputs": 0,
+        "cts": false,
+        "x": 1100,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "ins_fn_008",
+        "type": "function",
+        "z": "ins_z_health",
+        "name": "split chart / table",
+        "func": "return [{payload: msg.payload.chart}, {payload: msg.payload.summary}];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 60,
+        "wires": [
+            [
+                "ins_ch_009"
+            ],
+            [
+                "ins_fn_007"
+            ]
+        ]
+    },
+    {
+        "id": "ins_js_010",
+        "type": "json",
+        "z": "ins_z_health",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 60,
+        "wires": [
+            [
+                "ins_fn_008"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_010",
+        "type": "pythonshell in",
+        "z": "ins_z_health",
+        "name": "freshness",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 60,
+        "wires": [
+            [
+                "ins_js_010"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_health_2",
+        "type": "ui_group",
+        "name": "Unannounced and upcoming titles",
+        "tab": "ins_uitab_health",
+        "order": 3,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_013",
+        "type": "ui_dropdown",
+        "z": "ins_z_health",
+        "name": "Show",
+        "label": "Show",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_health_2",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Both",
+                "value": "Both",
+                "type": "str"
+            },
+            {
+                "label": "No episode count",
+                "value": "No episode count",
+                "type": "str"
+            },
+            {
+                "label": "Upcoming",
+                "value": "Upcoming",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "mode",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 170,
+        "wires": [
+            [
+                "ins_ctl_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_014",
+        "type": "ui_dropdown",
+        "z": "ins_z_health",
+        "name": "Country",
+        "label": "Country",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_health_2",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            },
+            {
+                "label": "South Korea",
+                "value": "South Korea",
+                "type": "str"
+            },
+            {
+                "label": "China",
+                "value": "China",
+                "type": "str"
+            },
+            {
+                "label": "Japan",
+                "value": "Japan",
+                "type": "str"
+            },
+            {
+                "label": "Thailand",
+                "value": "Thailand",
+                "type": "str"
+            },
+            {
+                "label": "Taiwan",
+                "value": "Taiwan",
+                "type": "str"
+            },
+            {
+                "label": "Hong Kong",
+                "value": "Hong Kong",
+                "type": "str"
+            },
+            {
+                "label": "Philippines",
+                "value": "Philippines",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "country",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 215,
+        "wires": [
+            [
+                "ins_ctl_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_015",
+        "type": "ui_dropdown",
+        "z": "ins_z_health",
+        "name": "Type",
+        "label": "Type",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_health_2",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Series",
+                "value": "Series",
+                "type": "str"
+            },
+            {
+                "label": "Drama",
+                "value": "Drama",
+                "type": "str"
+            },
+            {
+                "label": "TV Show",
+                "value": "TV Show",
+                "type": "str"
+            },
+            {
+                "label": "Movie",
+                "value": "Movie",
+                "type": "str"
+            },
+            {
+                "label": "Special",
+                "value": "Special",
+                "type": "str"
+            },
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "kind",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 260,
+        "wires": [
+            [
+                "ins_ctl_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_009",
+        "type": "function",
+        "z": "ins_z_health",
+        "name": "table columns",
+        "func": "// Turns {columns, rows} from dash_insight.py into ui_table data with sortable, filterable columns.\nconst d = msg.payload;\nif (!d || !Array.isArray(d.rows)) { msg.payload = []; return msg; }\nconst columns = d.columns.map(c => {\n    const o = {\n        field: c.field, title: c.title, sorter: c.num ? \"number\" : \"string\",\n        headerFilter: c.num ? \"number\" : \"input\", headerFilterPlaceholder: c.num ? \"min\" : \"filter\",\n    };\n    if (c.num) { o.headerFilterFunc = \">=\"; }\n    o.minWidth = 70;\n    o.widthGrow = c.link || c.field === \"title\" || c.field === \"name\" ? 3 : 1;\n    if (c.link) {\n        o.formatter = \"link\";\n        o.formatterParams = { urlField: c.link, urlPrefix: \"https://mydramalist.com\", target: \"_blank\" };\n    }\n    return o;\n});\nmsg.ui_control = { tabulator: { columns: columns, layout: \"fitColumns\" }, customHeight: 12 };\nmsg.payload = d.rows;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 180,
+        "wires": [
+            [
+                "ins_tb_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_tb_005",
+        "type": "ui_table",
+        "z": "ins_z_health",
+        "group": "ins_grp_health_2",
+        "name": "",
+        "order": 4,
+        "width": 15,
+        "height": 9,
+        "columns": [],
+        "outputs": 0,
+        "cts": false,
+        "x": 1100,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "ins_js_011",
+        "type": "json",
+        "z": "ins_z_health",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 180,
+        "wires": [
+            [
+                "ins_fn_009"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_011",
+        "type": "pythonshell in",
+        "z": "ins_z_health",
+        "name": "unannounced",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 180,
+        "wires": [
+            [
+                "ins_js_011"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_010",
+        "type": "function",
+        "z": "ins_z_health",
+        "name": "Data Health: show default filters",
+        "func": "const d = [[\"mode\", \"Both\"], [\"country\", \"All\"], [\"kind\", \"Series\"]];\nreturn d.map(x => ({topic: x[0], payload: x[1]}));",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 230,
+        "y": 660,
+        "wires": [
+            [
+                "ins_dd_013"
+            ],
+            [
+                "ins_dd_014"
+            ],
+            [
+                "ins_dd_015"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_006",
+        "type": "inject",
+        "z": "ins_z_health",
+        "name": "init",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 3,
+        "topic": "init",
+        "x": 130,
+        "y": 660,
+        "wires": [
+            [
+                "ins_fn_010"
             ]
         ]
     }
