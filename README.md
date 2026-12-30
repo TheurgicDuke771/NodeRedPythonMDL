@@ -26,6 +26,7 @@ MyDramaList sits behind Cloudflare, which no longer lets `cloudscraper` through.
 | `mdl_invalid_record_update.py [--limit N] [--pause S]` | Checks titles not seen on the calendar for 30+ days (least recently checked first, at most 200 per table per run; defaults from `MDL_CHECK_BATCH` / `MDL_CHECK_PAUSE`). A page that is gone (404, 410, or a confirmed 500, which is what MDL answers) is reset to the "gone" values. | Sundays 15:00 |
 | `mdl_detail_update.py [--apply] [--limit N] [--pause S]` | Fills what the calendar lacks: the episode count and the full synopsis, from each show page, and moves titles whose type changed. Dry run unless `--apply`. | manual |
 | `mdl_dump_backfill.py DUMP [--apply] [--only mdl\|emby]` | Loads history from an old `pg_dumpall` file (see below). Rolled back unless `--apply`. | one-off |
+| `mdl_clean_placeholders.py [--apply]` | One-off: turns the old "not ranked" / "not rated" numbers (`999999`, `99999`, `0`) in existing rows into NULL, and the old unknown release date `2099-12-31` into `9999-12-31`. Dry run unless `--apply`; safe to repeat. Run it once after the NULL code is live. | one-off |
 | `emby_report_cron.py [--full]` | Appends new Emby playback rows to Postgres. | daily 02:00 |
 | `emby_date.py`, `emby_item_total.py`, `emby_table.py` | JSON for the Emby dashboard. | triggered from the dashboard flow |
 
@@ -37,7 +38,7 @@ Scripts run from `python_scripts/` and read their settings from the environment 
 
 | Column | Meaning |
 |---|---|
-| `ranking`, `popularity`, `rating` | Latest values; `999999` / `0` mean not ranked / not rated. |
+| `ranking`, `popularity`, `rating` | Latest values; NULL means not ranked / not rated (older data used `999999`, `99999` and `0`; see `mdl_clean_placeholders.py`). |
 | `best_ranking`, `best_popularity`, `best_rating` | Best ever seen. |
 | `episodes`, `synopsis` | From the show page (`mdl_detail_update.py`). The calendar only has a cut-off synopsis, which never replaces a full one. |
 | `insert_ts` | First seen. |
@@ -60,7 +61,10 @@ python mdl_detail_update.py --limit 20              # dry run: parsed episodes /
 python mdl_detail_update.py --apply                 # one-off fill of the existing rows (about 5 s per row)
 python mdl_dump_backfill.py /path/to/dump.sql       # dry run: reports what would be added, then rolls back
 python mdl_dump_backfill.py /path/to/dump.sql --apply
+python mdl_clean_placeholders.py --apply            # existing rows: old 999999 / 99999 / 0 markers -> NULL, 2099-12-31 -> 9999-12-31 (dry run without --apply)
 ```
+
+Run `mdl_clean_placeholders.py` right after deploying code that stores NULL for "not ranked" / "not rated": until then the next calendar run turns those rows' markers into NULL one by one, which counts as a change and writes extra history rows.
 
 The backfill inserts titles missing from the live tables, tops up live ones with what the dump knows better (episodes, a full synopsis, older best values, the earlier first-seen time), seeds `title_history`, and adds Emby playback rows. Run it again and nothing changes. Titles it inserts keep the dump's timestamps, so the weekly record correction works through them gradually (200 per table per run by default; for a catch-up run use `python mdl_invalid_record_update.py --limit 2000 --pause 2`, then go back to the defaults).
 

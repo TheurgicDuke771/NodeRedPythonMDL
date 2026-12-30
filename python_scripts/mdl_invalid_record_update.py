@@ -18,7 +18,7 @@ import time
 from datetime import datetime
 from curl_cffi import requests as cffi_requests
 from db_connection import get_db_connection
-from mdl_schema import TABLES, ensure_mdl_schema
+from mdl_schema import TABLES, UNKNOWN_DATE, ensure_mdl_schema
 from mdl_logging import get_logger
 
 log = get_logger()
@@ -85,7 +85,7 @@ def check_table(conn, scraper, table, limit, pause):
         if gone:
             cur.execute(
                 f"""
-                UPDATE {table} SET ranking = 999999, released_at = '2099-12-31', rating = 0, update_ts = %s
+                UPDATE {table} SET ranking = NULL, released_at = '{UNKNOWN_DATE}', rating = NULL, update_ts = %s
                 WHERE id = ANY(%s)
                 """,
                 (ETL_TIME, gone),
