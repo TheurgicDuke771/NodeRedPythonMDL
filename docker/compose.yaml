@@ -23,6 +23,7 @@ services:
       - ./data:/data
       - ${PROJECT_DIR:-..}:/data/project
       - ./logs:/data/logs
+      - ${PROJECT_DIR:-..}/docker/settings.js:/data/settings.js:ro   # editor login, see the file
     extra_hosts:
       - "host.docker.internal:host-gateway"   # reach Emby (host network) on :8096
     mem_limit: 512m

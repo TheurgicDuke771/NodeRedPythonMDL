@@ -106,20 +106,7 @@ docker compose up -d --build
 - `flow.json` uses container paths (`/data/project/python_scripts/...`, venv `/opt/mdlenv`, logs in `/data/logs`, MQTT host `mqtt`). It no longer works with a bare-metal Node-RED install without changing those paths back.
 - Database tables are created by `docker/initdb/` on first start with an empty `pgdata/`; the newer columns and tables are added by the scripts themselves.
 - The image installs `requirements.txt` into `/opt/mdlenv`, so rebuild it after the requirements change (`curl_cffi` replaced `cloudscraper`).
-- To run compose from another directory (for example one that symlinks these files and keeps `data/`, `pgdata/` and `logs/` outside the repo), set `PROJECT_DIR` in that directory's `.env` to this repo's path.
-
-## Running with Docker
-
-The stack in [`docker/`](./docker) runs Node-RED, Postgres 17 and Mosquitto.
-
-```sh
-cd docker
-cp .env.example .env && chmod 600 .env   # fill in passwords and Emby credentials
-docker compose up -d --build
-```
-
-- `flow.json` uses container paths (`/data/project/python_scripts/...`, venv `/opt/mdlenv`, logs in `/data/logs`, MQTT host `mqtt`). It no longer works with a bare-metal Node-RED install without changing those paths back.
-- Database tables are created by `docker/initdb/` on first start with an empty `pgdata/`.
+- **Editor login.** The Node-RED editor can run arbitrary code (Function/Exec nodes), so it is login-protected by [`docker/settings.js`](./docker/settings.js), which is mounted read-only into the container. Set `NODE_RED_ADMIN_USER` and `NODE_RED_ADMIN_HASH` (a bcrypt hash, in single quotes) in `.env`; make the hash with `docker run --rm -it local/node-red-mdl:latest node-red admin hash-pw`. The container refuses to start if either is missing, so the editor can never come up open by mistake. Anonymous users get no editor or admin-API access. The dashboard at `/ui` is read-only and stays open on the LAN; to gate it too, add `httpNodeAuth` to `settings.js`.
 - To run compose from another directory (for example one that symlinks these files and keeps `data/`, `pgdata/` and `logs/` outside the repo), set `PROJECT_DIR` in that directory's `.env` to this repo's path.
 
 ## Screenshot
