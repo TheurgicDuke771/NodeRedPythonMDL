@@ -12,9 +12,10 @@ from mdl_psql import inset_into_db
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "python_scripts", "mdl_invalid_record_update.py")
 
 
-def run_script(monkeypatch, session):
+def run_script(monkeypatch, session, *args):
     monkeypatch.setattr(cffi, "Session", lambda **kw: session)
     monkeypatch.setattr(time, "sleep", lambda s: None)
+    monkeypatch.setattr("sys.argv", ["mdl_invalid_record_update.py", *args])
     runpy.run_path(SCRIPT, run_name="__main__")
 
 
@@ -140,3 +141,34 @@ def test_closes_session_and_connection(db, monkeypatch):
     s = FakeSession()
     run_script(monkeypatch, s)
     assert s.closed
+
+
+def test_limit_flag_overrides_the_default_batch(db, make_item, monkeypatch):
+    inset_into_db([make_item(i) for i in range(1, 31)])
+    age(db, "drama", list(range(1, 31)), 40)
+    s = FakeSession(default=200)
+    run_script(monkeypatch, s, "--limit", "7")
+    assert len(s.calls) == 7
+    s = FakeSession(default=200)
+    run_script(monkeypatch, s, "--limit", "1000")  # a catch-up run covers everything stale
+    assert len(s.calls) == 23
+
+
+def test_pause_flag_sets_the_delay_between_pages(db, make_item, monkeypatch):
+    inset_into_db([make_item(i) for i in range(1, 4)])
+    age(db, "drama", [1, 2, 3], 40)
+    pauses = []
+    monkeypatch.setattr(cffi, "Session", lambda **kw: FakeSession(default=200))
+    monkeypatch.setattr(time, "sleep", pauses.append)
+    monkeypatch.setattr("sys.argv", ["x", "--pause", "0.5"])
+    runpy.run_path(SCRIPT, run_name="__main__")
+    assert pauses == [0.5, 0.5, 0.5]
+
+
+def test_environment_sets_the_defaults(db, make_item, monkeypatch):
+    inset_into_db([make_item(i) for i in range(1, 11)])
+    age(db, "drama", list(range(1, 11)), 40)
+    monkeypatch.setenv("MDL_CHECK_BATCH", "4")
+    s = FakeSession(default=200)
+    run_script(monkeypatch, s)
+    assert len(s.calls) == 4
