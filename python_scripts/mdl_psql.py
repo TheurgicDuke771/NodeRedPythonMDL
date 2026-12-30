@@ -6,6 +6,30 @@ from db_connection import get_db_connection
 
 warnings.filterwarnings("ignore")
 ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+TABLES = ("tv", "drama", "movie")
+
+
+def table_for(item_type: str) -> str:
+    """MDL type -> table. Specials live with dramas; "TV Program" is the show page's name for "TV Show"."""
+    if item_type == "Movie":
+        return "movie"
+    if item_type in ("Drama", "Special"):
+        return "drama"
+    return "tv"
+
+
+def move_if_reclassified(cur, item_id: int, table_name: str) -> None:
+    """MDL can retype a title (TV Show -> Drama, Drama -> Movie, ...). Move any row with this id
+    from another table into table_name, keeping its history (best_*, insert_ts); the normal
+    update that follows refreshes the rest."""
+    for other in TABLES:
+        if other == table_name:
+            continue
+        cur.execute(f'SELECT 1 FROM {other} WHERE "id" = %s', (item_id,))
+        if cur.fetchone():
+            cur.execute(f'INSERT INTO {table_name} SELECT * FROM {other} WHERE "id" = %s', (item_id,))
+            cur.execute(f'DELETE FROM {other} WHERE "id" = %s', (item_id,))
+            print(f"{ETL_TIME} INFO: Moved id {item_id} from {other} to {table_name} (type changed on MDL)")
 
 
 def inset_into_db(content_list: list) -> int:
@@ -45,11 +69,8 @@ def inset_into_db(content_list: list) -> int:
                     rating = item.get("rating") or 0  # column is numeric(4,2)
                     synopsis = item.get("synopsis") or "No synopsis available"
 
-                    table_name = (
-                        "movie" if item_type == "Movie"
-                        else "drama" if item_type in ("Drama", "Special")
-                        else "tv"
-                    )
+                    table_name = table_for(item_type)
+                    move_if_reclassified(cur, item_id, table_name)
 
                     fetch_query = f'SELECT * FROM {table_name} WHERE "id" = %s;'
                     result = pd.read_sql(fetch_query, conn, params=(item_id,))
