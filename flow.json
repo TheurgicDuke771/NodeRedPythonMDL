@@ -1382,6 +1382,13 @@
         "info": "Generated dashboard insight pages."
     },
     {
+        "id": "ins_z_movement",
+        "type": "tab",
+        "label": "Insights: MDL Movement",
+        "disabled": false,
+        "info": "Generated dashboard insight pages."
+    },
+    {
         "id": "ins_uitab_catalogue",
         "type": "ui_tab",
         "name": "MDL Catalogue",
@@ -2151,6 +2158,1129 @@
         "wires": [
             [
                 "ins_fn_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_uitab_movement",
+        "type": "ui_tab",
+        "name": "MDL Movement",
+        "icon": "trending_up",
+        "order": 11,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "ins_ctl_002",
+        "type": "function",
+        "z": "ins_z_movement",
+        "name": "MDL Movement: requests",
+        "func": "// Which dashboard widgets (views) re-run when a filter changes, and the filter values they are sent.\nconst USES = {\"movers\": [\"country\", \"direction\", \"kind\", \"metric\", \"window\"], \"title_trend\": [\"query\"], \"rising\": [\"country\", \"days\", \"kind\", \"top\"], \"peak_vs_now\": [\"country\", \"kind\", \"min_slip\", \"peak\"]};\nconst store = flow.get(\"f_movement\") || {};\nconst topic = msg.topic;\nconst all = topic === \"refresh\" || topic === \"init\";\nif (!all && topic) { store[topic] = msg.payload; flow.set(\"f_movement\", store); }\nconst out = Object.keys(USES).map(view => {\n    if (!all && !USES[view].includes(topic)) { return null; }\n    const req = {};\n    USES[view].forEach(k => { if (store[k] !== undefined && store[k] !== \"\") { req[k] = store[k]; } });\n    req.view = view;\n    return { payload: JSON.stringify(req) };\n});\nreturn out;",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 230,
+        "y": 60,
+        "wires": [
+            [
+                "ins_py_006"
+            ],
+            [
+                "ins_py_007"
+            ],
+            [
+                "ins_py_008"
+            ],
+            [
+                "ins_py_009"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_003",
+        "type": "inject",
+        "z": "ins_z_movement",
+        "name": "refresh",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "3600",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 12,
+        "topic": "refresh",
+        "x": 130,
+        "y": 40,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_movement_filters",
+        "type": "ui_group",
+        "name": "Filters",
+        "tab": "ins_uitab_movement",
+        "order": 1,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_004",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Country",
+        "label": "Country",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_filters",
+        "order": 1,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            },
+            {
+                "label": "South Korea",
+                "value": "South Korea",
+                "type": "str"
+            },
+            {
+                "label": "China",
+                "value": "China",
+                "type": "str"
+            },
+            {
+                "label": "Japan",
+                "value": "Japan",
+                "type": "str"
+            },
+            {
+                "label": "Thailand",
+                "value": "Thailand",
+                "type": "str"
+            },
+            {
+                "label": "Taiwan",
+                "value": "Taiwan",
+                "type": "str"
+            },
+            {
+                "label": "Hong Kong",
+                "value": "Hong Kong",
+                "type": "str"
+            },
+            {
+                "label": "Philippines",
+                "value": "Philippines",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "country",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 125,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_005",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Type",
+        "label": "Type",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_filters",
+        "order": 2,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Series",
+                "value": "Series",
+                "type": "str"
+            },
+            {
+                "label": "Drama",
+                "value": "Drama",
+                "type": "str"
+            },
+            {
+                "label": "TV Show",
+                "value": "TV Show",
+                "type": "str"
+            },
+            {
+                "label": "Movie",
+                "value": "Movie",
+                "type": "str"
+            },
+            {
+                "label": "Special",
+                "value": "Special",
+                "type": "str"
+            },
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "kind",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 170,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_btn_002",
+        "type": "ui_button",
+        "z": "ins_z_movement",
+        "name": "Refresh",
+        "group": "ins_grp_movement_filters",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Refresh",
+        "tooltip": "Reload this page",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "refresh",
+        "payload": "refresh",
+        "payloadType": "str",
+        "topic": "refresh",
+        "topicType": "str",
+        "x": 560,
+        "y": 215,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_movement_1",
+        "type": "ui_group",
+        "name": "Biggest movers",
+        "tab": "ins_uitab_movement",
+        "order": 2,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_006",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Measure",
+        "label": "Measure",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_1",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Ranking",
+                "value": "Ranking",
+                "type": "str"
+            },
+            {
+                "label": "Popularity",
+                "value": "Popularity",
+                "type": "str"
+            },
+            {
+                "label": "Rating",
+                "value": "Rating",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "metric",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 260,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_007",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Since",
+        "label": "Since",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_1",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "All time",
+                "value": "All time",
+                "type": "str"
+            },
+            {
+                "label": "1 year",
+                "value": "1 year",
+                "type": "str"
+            },
+            {
+                "label": "90 days",
+                "value": "90 days",
+                "type": "str"
+            },
+            {
+                "label": "30 days",
+                "value": "30 days",
+                "type": "str"
+            },
+            {
+                "label": "7 days",
+                "value": "7 days",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "window",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 305,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_008",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Direction",
+        "label": "Direction",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_1",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Improved",
+                "value": "Improved",
+                "type": "str"
+            },
+            {
+                "label": "Declined",
+                "value": "Declined",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "direction",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 350,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_002",
+        "type": "function",
+        "z": "ins_z_movement",
+        "name": "table columns",
+        "func": "// Turns {columns, rows} from dash_insight.py into ui_table data with sortable, filterable columns.\nconst d = msg.payload;\nif (!d || !Array.isArray(d.rows)) { msg.payload = []; return msg; }\nconst columns = d.columns.map(c => {\n    const o = {\n        field: c.field, title: c.title, sorter: c.num ? \"number\" : \"string\",\n        headerFilter: c.num ? \"number\" : \"input\", headerFilterPlaceholder: c.num ? \"min\" : \"filter\",\n    };\n    if (c.num) { o.headerFilterFunc = \">=\"; }\n    o.minWidth = 70;\n    o.widthGrow = c.link || c.field === \"title\" || c.field === \"name\" ? 3 : 1;\n    if (c.link) {\n        o.formatter = \"link\";\n        o.formatterParams = { urlField: c.link, urlPrefix: \"https://mydramalist.com\", target: \"_blank\" };\n    }\n    return o;\n});\nmsg.ui_control = { tabulator: { columns: columns, layout: \"fitColumns\" }, customHeight: 12 };\nmsg.payload = d.rows;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 60,
+        "wires": [
+            [
+                "ins_tb_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_tb_001",
+        "type": "ui_table",
+        "z": "ins_z_movement",
+        "group": "ins_grp_movement_1",
+        "name": "",
+        "order": 4,
+        "width": 15,
+        "height": 9,
+        "columns": [],
+        "outputs": 0,
+        "cts": false,
+        "x": 1100,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "ins_js_006",
+        "type": "json",
+        "z": "ins_z_movement",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 60,
+        "wires": [
+            [
+                "ins_fn_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_006",
+        "type": "pythonshell in",
+        "z": "ins_z_movement",
+        "name": "movers",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 60,
+        "wires": [
+            [
+                "ins_js_006"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_movement_2",
+        "type": "ui_group",
+        "name": "Title history",
+        "tab": "ins_uitab_movement",
+        "order": 3,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_ti_001",
+        "type": "ui_text_input",
+        "z": "ins_z_movement",
+        "name": "Search a title",
+        "label": "Search a title",
+        "tooltip": "",
+        "group": "ins_grp_movement_2",
+        "order": 1,
+        "width": 15,
+        "height": 1,
+        "passthru": false,
+        "mode": "text",
+        "delay": 700,
+        "topic": "query",
+        "topicType": "str",
+        "sendOnBlur": true,
+        "className": "",
+        "x": 560,
+        "y": 395,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_tx_001",
+        "type": "ui_text",
+        "z": "ins_z_movement",
+        "group": "ins_grp_movement_2",
+        "order": 2,
+        "width": 15,
+        "height": 1,
+        "name": "",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#555555",
+        "x": 1100,
+        "y": 210,
+        "wires": []
+    },
+    {
+        "id": "ins_ch_006",
+        "type": "ui_chart",
+        "z": "ins_z_movement",
+        "name": "",
+        "group": "ins_grp_movement_2",
+        "order": 3,
+        "width": 15,
+        "height": 5,
+        "label": "Ranking (lower is better)",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1000,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "604800",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_ch_007",
+        "type": "ui_chart",
+        "z": "ins_z_movement",
+        "name": "",
+        "group": "ins_grp_movement_2",
+        "order": 4,
+        "width": 15,
+        "height": 5,
+        "label": "Popularity (lower is better)",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1000,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "604800",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_ch_008",
+        "type": "ui_chart",
+        "z": "ins_z_movement",
+        "name": "",
+        "group": "ins_grp_movement_2",
+        "order": 5,
+        "width": 15,
+        "height": 5,
+        "label": "Rating",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1000,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "604800",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_fn_003",
+        "type": "function",
+        "z": "ins_z_movement",
+        "name": "split trend",
+        "func": "return [{payload: msg.payload.message}, {payload: msg.payload.ranking}, {payload: msg.payload.popularity}, {payload: msg.payload.rating}];",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 180,
+        "wires": [
+            [
+                "ins_tx_001"
+            ],
+            [
+                "ins_ch_006"
+            ],
+            [
+                "ins_ch_007"
+            ],
+            [
+                "ins_ch_008"
+            ]
+        ]
+    },
+    {
+        "id": "ins_js_007",
+        "type": "json",
+        "z": "ins_z_movement",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 180,
+        "wires": [
+            [
+                "ins_fn_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_007",
+        "type": "pythonshell in",
+        "z": "ins_z_movement",
+        "name": "title_trend",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 180,
+        "wires": [
+            [
+                "ins_js_007"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_movement_3",
+        "type": "ui_group",
+        "name": "Rising: recent releases that already rank",
+        "tab": "ins_uitab_movement",
+        "order": 4,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_009",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Released within",
+        "label": "Released within",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_3",
+        "order": 1,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "30 days",
+                "value": "30",
+                "type": "str"
+            },
+            {
+                "label": "90 days",
+                "value": "90",
+                "type": "str"
+            },
+            {
+                "label": "6 months",
+                "value": "180",
+                "type": "str"
+            },
+            {
+                "label": "1 year",
+                "value": "365",
+                "type": "str"
+            },
+            {
+                "label": "2 years",
+                "value": "730",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "days",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 440,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_010",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Ranked in the top",
+        "label": "Ranked in the top",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_3",
+        "order": 2,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Top 100",
+                "value": "100",
+                "type": "str"
+            },
+            {
+                "label": "Top 250",
+                "value": "250",
+                "type": "str"
+            },
+            {
+                "label": "Top 500",
+                "value": "500",
+                "type": "str"
+            },
+            {
+                "label": "Top 1000",
+                "value": "1000",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "top",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 485,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_004",
+        "type": "function",
+        "z": "ins_z_movement",
+        "name": "table columns",
+        "func": "// Turns {columns, rows} from dash_insight.py into ui_table data with sortable, filterable columns.\nconst d = msg.payload;\nif (!d || !Array.isArray(d.rows)) { msg.payload = []; return msg; }\nconst columns = d.columns.map(c => {\n    const o = {\n        field: c.field, title: c.title, sorter: c.num ? \"number\" : \"string\",\n        headerFilter: c.num ? \"number\" : \"input\", headerFilterPlaceholder: c.num ? \"min\" : \"filter\",\n    };\n    if (c.num) { o.headerFilterFunc = \">=\"; }\n    o.minWidth = 70;\n    o.widthGrow = c.link || c.field === \"title\" || c.field === \"name\" ? 3 : 1;\n    if (c.link) {\n        o.formatter = \"link\";\n        o.formatterParams = { urlField: c.link, urlPrefix: \"https://mydramalist.com\", target: \"_blank\" };\n    }\n    return o;\n});\nmsg.ui_control = { tabulator: { columns: columns, layout: \"fitColumns\" }, customHeight: 12 };\nmsg.payload = d.rows;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 300,
+        "wires": [
+            [
+                "ins_tb_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_tb_002",
+        "type": "ui_table",
+        "z": "ins_z_movement",
+        "group": "ins_grp_movement_3",
+        "name": "",
+        "order": 3,
+        "width": 15,
+        "height": 9,
+        "columns": [],
+        "outputs": 0,
+        "cts": false,
+        "x": 1100,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "ins_js_008",
+        "type": "json",
+        "z": "ins_z_movement",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 300,
+        "wires": [
+            [
+                "ins_fn_004"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_008",
+        "type": "pythonshell in",
+        "z": "ins_z_movement",
+        "name": "rising",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 300,
+        "wires": [
+            [
+                "ins_js_008"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_movement_4",
+        "type": "ui_group",
+        "name": "Peaked high, slipped since",
+        "tab": "ins_uitab_movement",
+        "order": 5,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_011",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Peak ranking within",
+        "label": "Peak ranking within",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_4",
+        "order": 1,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Top 100",
+                "value": "100",
+                "type": "str"
+            },
+            {
+                "label": "Top 250",
+                "value": "250",
+                "type": "str"
+            },
+            {
+                "label": "Top 500",
+                "value": "500",
+                "type": "str"
+            },
+            {
+                "label": "Top 1000",
+                "value": "1000",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "peak",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 530,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_012",
+        "type": "ui_dropdown",
+        "z": "ins_z_movement",
+        "name": "Lost at least",
+        "label": "Lost at least",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_movement_4",
+        "order": 2,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "50 places",
+                "value": "50",
+                "type": "str"
+            },
+            {
+                "label": "100 places",
+                "value": "100",
+                "type": "str"
+            },
+            {
+                "label": "250 places",
+                "value": "250",
+                "type": "str"
+            },
+            {
+                "label": "500 places",
+                "value": "500",
+                "type": "str"
+            },
+            {
+                "label": "1000 places",
+                "value": "1000",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "min_slip",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 575,
+        "wires": [
+            [
+                "ins_ctl_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_005",
+        "type": "function",
+        "z": "ins_z_movement",
+        "name": "table columns",
+        "func": "// Turns {columns, rows} from dash_insight.py into ui_table data with sortable, filterable columns.\nconst d = msg.payload;\nif (!d || !Array.isArray(d.rows)) { msg.payload = []; return msg; }\nconst columns = d.columns.map(c => {\n    const o = {\n        field: c.field, title: c.title, sorter: c.num ? \"number\" : \"string\",\n        headerFilter: c.num ? \"number\" : \"input\", headerFilterPlaceholder: c.num ? \"min\" : \"filter\",\n    };\n    if (c.num) { o.headerFilterFunc = \">=\"; }\n    o.minWidth = 70;\n    o.widthGrow = c.link || c.field === \"title\" || c.field === \"name\" ? 3 : 1;\n    if (c.link) {\n        o.formatter = \"link\";\n        o.formatterParams = { urlField: c.link, urlPrefix: \"https://mydramalist.com\", target: \"_blank\" };\n    }\n    return o;\n});\nmsg.ui_control = { tabulator: { columns: columns, layout: \"fitColumns\" }, customHeight: 12 };\nmsg.payload = d.rows;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 420,
+        "wires": [
+            [
+                "ins_tb_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_tb_003",
+        "type": "ui_table",
+        "z": "ins_z_movement",
+        "group": "ins_grp_movement_4",
+        "name": "",
+        "order": 3,
+        "width": 15,
+        "height": 9,
+        "columns": [],
+        "outputs": 0,
+        "cts": false,
+        "x": 1100,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "ins_js_009",
+        "type": "json",
+        "z": "ins_z_movement",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 420,
+        "wires": [
+            [
+                "ins_fn_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_009",
+        "type": "pythonshell in",
+        "z": "ins_z_movement",
+        "name": "peak_vs_now",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 420,
+        "wires": [
+            [
+                "ins_js_009"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_006",
+        "type": "function",
+        "z": "ins_z_movement",
+        "name": "MDL Movement: show default filters",
+        "func": "const d = [[\"country\", \"All\"], [\"kind\", \"Series\"], [\"metric\", \"Ranking\"], [\"window\", \"All time\"], [\"direction\", \"Improved\"], [\"days\", \"180\"], [\"top\", \"500\"], [\"peak\", \"500\"], [\"min_slip\", \"100\"]];\nreturn d.map(x => ({topic: x[0], payload: x[1]}));",
+        "outputs": 9,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 230,
+        "y": 900,
+        "wires": [
+            [
+                "ins_dd_004"
+            ],
+            [
+                "ins_dd_005"
+            ],
+            [
+                "ins_dd_006"
+            ],
+            [
+                "ins_dd_007"
+            ],
+            [
+                "ins_dd_008"
+            ],
+            [
+                "ins_dd_009"
+            ],
+            [
+                "ins_dd_010"
+            ],
+            [
+                "ins_dd_011"
+            ],
+            [
+                "ins_dd_012"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_004",
+        "type": "inject",
+        "z": "ins_z_movement",
+        "name": "init",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 3,
+        "topic": "init",
+        "x": 130,
+        "y": 900,
+        "wires": [
+            [
+                "ins_fn_006"
             ]
         ]
     }
