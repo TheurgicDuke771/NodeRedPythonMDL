@@ -12,6 +12,8 @@ COLUMNS = (
 # "Not ranked" and "not rated" are stored as NULL, in the tables and in title_history. Older data used 999999
 # (and the old dump 99999) for "not ranked" and 0 for "not rated"; mdl_clean_placeholders.py converted those rows.
 DUMP_UNRANKED = (99999, 999999)  # only the old dump still holds these; mdl_dump_backfill.py turns them into NULL
+UNKNOWN_DATE = "9999-12-31"  # release date when MDL gives none (it used 2099-12-31 until mdl_clean_placeholders.py)
+OLD_UNKNOWN_DATE = "2099-12-31"
 RANK_LIMIT = 999999  # the previous scraper's "not ranked" default: nothing at or above it is a real rank
 
 

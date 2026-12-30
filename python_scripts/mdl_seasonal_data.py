@@ -8,6 +8,7 @@ from datetime import datetime
 from html import unescape
 from curl_cffi import requests as cffi_requests
 from mdl_logging import get_logger
+from mdl_schema import UNKNOWN_DATE
 
 log = get_logger()
 
@@ -55,7 +56,7 @@ def _parse_date(text: str) -> str:
             return datetime.strptime(text, fmt).strftime("%Y-%m-%d")
         except (TypeError, ValueError):
             pass
-    return "2099-12-31"
+    return UNKNOWN_DATE
 
 
 def _parse_card(card: str, section: str) -> dict:

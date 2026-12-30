@@ -26,7 +26,7 @@ def test_dry_run_changes_nothing(db, make_item, monkeypatch, logs):
     make_old(db, make_item)
     run_script(monkeypatch)
     assert db.q("SELECT ranking, best_ranking, rating FROM drama WHERE id=1")[0] == (999999, 99999, 0)
-    assert "rolled back (dry run" in logs.text and "drama.ranking: 1 rows set to NULL" in logs.text
+    assert "rolled back (dry run" in logs.text and "drama.ranking: 1 rows changed" in logs.text
 
 
 def test_apply_nulls_every_old_marker_in_all_tables_and_history(db, make_item, monkeypatch):
@@ -70,3 +70,12 @@ def test_non_positive_ranks_are_nulled_too(db, make_item, monkeypatch, bad):
     db.q("UPDATE drama SET ranking = %s, best_ranking = %s WHERE id = 1", (bad, bad))
     run_script(monkeypatch, "--apply")
     assert db.q("SELECT ranking, best_ranking FROM drama WHERE id=1")[0] == (None, None)
+
+
+def test_old_unknown_release_date_becomes_9999(db, make_item, monkeypatch):
+    inset_into_db([make_item(1), make_item(2)])
+    db.q("UPDATE drama SET released_at = '2099-12-31', update_ts = '2024-01-01' WHERE id = 1")
+    db.q("UPDATE drama SET released_at = '2027-05-01' WHERE id = 2")
+    run_script(monkeypatch, "--apply")
+    assert db.q("SELECT id, released_at::text, update_ts::text FROM drama ORDER BY id") == [
+        (1, "9999-12-31", "2024-01-01 00:00:00"), (2, "2027-05-01", db.q("SELECT update_ts::text FROM drama WHERE id=2")[0][0])]

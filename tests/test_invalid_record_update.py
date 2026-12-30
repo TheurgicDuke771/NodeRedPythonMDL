@@ -36,7 +36,7 @@ def test_200_stamps_checked_ts_404_marks_gone(db, make_item, monkeypatch):
     run_script(monkeypatch, FakeSession({url(1): 200, url(2): 404, url(3): 404}))
     assert db.one("SELECT checked_ts > now() - interval '1 minute' FROM drama WHERE id=1")
     assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=1") == [(100, "2026-10-01", 8.5)]  # untouched data
-    assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=2") == [(None, "2099-12-31", None)]
+    assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=2") == [(None, "9999-12-31", None)]
     assert db.one("SELECT ranking FROM movie WHERE id=3") is None
 
 

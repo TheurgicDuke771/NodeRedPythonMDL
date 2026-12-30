@@ -2,7 +2,7 @@ from datetime import datetime
 from psycopg2.extras import execute_values
 from db_connection import get_db_connection
 from mdl_schema import (
-    COLUMNS, TABLES, clean_count, clean_id, clean_rank, clean_rating, clean_text, ensure_mdl_schema,
+    COLUMNS, TABLES, UNKNOWN_DATE, clean_count, clean_id, clean_rank, clean_rating, clean_text, ensure_mdl_schema,
 )
 from mdl_logging import get_logger
 
@@ -69,11 +69,11 @@ def _to_row(item: dict) -> tuple:
     ranking = clean_rank(item.get("ranking"))
     popularity = clean_rank(item.get("popularity"))
     rating = clean_rating(item.get("rating"))
-    released_at = item.get("released_at", "2099-12-31")
+    released_at = item.get("released_at", UNKNOWN_DATE)
     try:
         datetime.strptime(released_at, "%Y-%m-%d")
     except Exception:
-        released_at = "2099-12-31"
+        released_at = UNKNOWN_DATE
 
     values = (
         item_id, clean_text(item.get("title"), "No working Title"), clean_count(item.get("episodes")), ranking,

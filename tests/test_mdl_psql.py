@@ -166,7 +166,7 @@ def test_bad_items_are_skipped_good_ones_stored(db, make_item, logs):
 def test_defaults_and_validation(db, make_item):
     inset_into_db([{"id": 1, "type": "Drama", "released_at": "not-a-date", "rating": None}])
     row = db.q("SELECT title, released_at, rating, ranking, popularity, genres, country, synopsis FROM drama WHERE id=1")[0]
-    assert row == ("No working Title", __import__("datetime").date(2099, 12, 31), None, None, None, "Default", "Country Name Not Found", "No synopsis available")
+    assert row == ("No working Title", __import__("datetime").date(9999, 12, 31), None, None, None, "Default", "Country Name Not Found", "No synopsis available")
 
 
 def test_empty_input_touches_nothing(db):
