@@ -1373,5 +1373,785 @@
                 "2b05a0b229f95f5b"
             ]
         ]
+    },
+    {
+        "id": "ins_z_catalogue",
+        "type": "tab",
+        "label": "Insights: MDL Catalogue",
+        "disabled": false,
+        "info": "Generated dashboard insight pages."
+    },
+    {
+        "id": "ins_uitab_catalogue",
+        "type": "ui_tab",
+        "name": "MDL Catalogue",
+        "icon": "library_books",
+        "order": 10,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "ins_ctl_001",
+        "type": "function",
+        "z": "ins_z_catalogue",
+        "name": "MDL Catalogue: requests",
+        "func": "// Which dashboard widgets (views) re-run when a filter changes, and the filter values they are sent.\nconst USES = {\"genre_mix\": [\"country\", \"kind\", \"top\"], \"episodes_hist\": [\"country\", \"kind\"], \"rating_by_length\": [\"country\", \"kind\"], \"year_trend\": [\"country\", \"kind\"], \"type_mix\": []};\nconst store = flow.get(\"f_catalogue\") || {};\nconst topic = msg.topic;\nconst all = topic === \"refresh\" || topic === \"init\";\nif (!all && topic) { store[topic] = msg.payload; flow.set(\"f_catalogue\", store); }\nconst out = Object.keys(USES).map(view => {\n    if (!all && !USES[view].includes(topic)) { return null; }\n    const req = {};\n    USES[view].forEach(k => { if (store[k] !== undefined && store[k] !== \"\") { req[k] = store[k]; } });\n    req.view = view;\n    return { payload: JSON.stringify(req) };\n});\nreturn out;",
+        "outputs": 5,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 230,
+        "y": 60,
+        "wires": [
+            [
+                "ins_py_001"
+            ],
+            [
+                "ins_py_002"
+            ],
+            [
+                "ins_py_003"
+            ],
+            [
+                "ins_py_004"
+            ],
+            [
+                "ins_py_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_001",
+        "type": "inject",
+        "z": "ins_z_catalogue",
+        "name": "refresh",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "3600",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 12,
+        "topic": "refresh",
+        "x": 130,
+        "y": 40,
+        "wires": [
+            [
+                "ins_ctl_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_catalogue_filters",
+        "type": "ui_group",
+        "name": "Filters",
+        "tab": "ins_uitab_catalogue",
+        "order": 1,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_001",
+        "type": "ui_dropdown",
+        "z": "ins_z_catalogue",
+        "name": "Country",
+        "label": "Country",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_catalogue_filters",
+        "order": 1,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            },
+            {
+                "label": "South Korea",
+                "value": "South Korea",
+                "type": "str"
+            },
+            {
+                "label": "China",
+                "value": "China",
+                "type": "str"
+            },
+            {
+                "label": "Japan",
+                "value": "Japan",
+                "type": "str"
+            },
+            {
+                "label": "Thailand",
+                "value": "Thailand",
+                "type": "str"
+            },
+            {
+                "label": "Taiwan",
+                "value": "Taiwan",
+                "type": "str"
+            },
+            {
+                "label": "Hong Kong",
+                "value": "Hong Kong",
+                "type": "str"
+            },
+            {
+                "label": "Philippines",
+                "value": "Philippines",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "country",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 125,
+        "wires": [
+            [
+                "ins_ctl_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_002",
+        "type": "ui_dropdown",
+        "z": "ins_z_catalogue",
+        "name": "Type",
+        "label": "Type",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_catalogue_filters",
+        "order": 2,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Series",
+                "value": "Series",
+                "type": "str"
+            },
+            {
+                "label": "Drama",
+                "value": "Drama",
+                "type": "str"
+            },
+            {
+                "label": "TV Show",
+                "value": "TV Show",
+                "type": "str"
+            },
+            {
+                "label": "Movie",
+                "value": "Movie",
+                "type": "str"
+            },
+            {
+                "label": "Special",
+                "value": "Special",
+                "type": "str"
+            },
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "kind",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 170,
+        "wires": [
+            [
+                "ins_ctl_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_btn_001",
+        "type": "ui_button",
+        "z": "ins_z_catalogue",
+        "name": "Refresh",
+        "group": "ins_grp_catalogue_filters",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Refresh",
+        "tooltip": "Reload this page",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "refresh",
+        "payload": "refresh",
+        "payloadType": "str",
+        "topic": "refresh",
+        "topicType": "str",
+        "x": 560,
+        "y": 215,
+        "wires": [
+            [
+                "ins_ctl_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_catalogue_1",
+        "type": "ui_group",
+        "name": "Genre mix (share of each country's top titles)",
+        "tab": "ins_uitab_catalogue",
+        "order": 2,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_003",
+        "type": "ui_dropdown",
+        "z": "ins_z_catalogue",
+        "name": "Top",
+        "label": "Top",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_catalogue_1",
+        "order": 1,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Top 100",
+                "value": "100",
+                "type": "str"
+            },
+            {
+                "label": "Top 250",
+                "value": "250",
+                "type": "str"
+            },
+            {
+                "label": "Top 500",
+                "value": "500",
+                "type": "str"
+            },
+            {
+                "label": "Top 1000",
+                "value": "1000",
+                "type": "str"
+            },
+            {
+                "label": "Top 2000",
+                "value": "2000",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "top",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 260,
+        "wires": [
+            [
+                "ins_ctl_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_ch_001",
+        "type": "ui_chart",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "group": "ins_grp_catalogue_1",
+        "order": 2,
+        "width": 15,
+        "height": 8,
+        "label": "Genre mix (share of each country's top titles)",
+        "chartType": "bar",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_js_001",
+        "type": "json",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 60,
+        "wires": [
+            [
+                "ins_ch_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_001",
+        "type": "pythonshell in",
+        "z": "ins_z_catalogue",
+        "name": "genre_mix",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 60,
+        "wires": [
+            [
+                "ins_js_001"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_catalogue_2",
+        "type": "ui_group",
+        "name": "Episodes per title",
+        "tab": "ins_uitab_catalogue",
+        "order": 3,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_ch_002",
+        "type": "ui_chart",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "group": "ins_grp_catalogue_2",
+        "order": 1,
+        "width": 15,
+        "height": 7,
+        "label": "Episodes per title",
+        "chartType": "bar",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_js_002",
+        "type": "json",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 180,
+        "wires": [
+            [
+                "ins_ch_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_002",
+        "type": "pythonshell in",
+        "z": "ins_z_catalogue",
+        "name": "episodes_hist",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 180,
+        "wires": [
+            [
+                "ins_js_002"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_catalogue_3",
+        "type": "ui_group",
+        "name": "Average rating by episode count",
+        "tab": "ins_uitab_catalogue",
+        "order": 4,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_ch_003",
+        "type": "ui_chart",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "group": "ins_grp_catalogue_3",
+        "order": 1,
+        "width": 15,
+        "height": 7,
+        "label": "Average rating by episode count",
+        "chartType": "bar",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "6",
+        "ymax": "10",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 300,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_js_003",
+        "type": "json",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 300,
+        "wires": [
+            [
+                "ins_ch_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_003",
+        "type": "pythonshell in",
+        "z": "ins_z_catalogue",
+        "name": "rating_by_length",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 300,
+        "wires": [
+            [
+                "ins_js_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_catalogue_4",
+        "type": "ui_group",
+        "name": "Titles released per year",
+        "tab": "ins_uitab_catalogue",
+        "order": 5,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_ch_004",
+        "type": "ui_chart",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "group": "ins_grp_catalogue_4",
+        "order": 1,
+        "width": 15,
+        "height": 7,
+        "label": "Titles released per year",
+        "chartType": "bar",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 420,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_js_004",
+        "type": "json",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 420,
+        "wires": [
+            [
+                "ins_ch_004"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_004",
+        "type": "pythonshell in",
+        "z": "ins_z_catalogue",
+        "name": "year_trend",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 420,
+        "wires": [
+            [
+                "ins_js_004"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_catalogue_5",
+        "type": "ui_group",
+        "name": "Catalogue by type",
+        "tab": "ins_uitab_catalogue",
+        "order": 6,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_ch_005",
+        "type": "ui_chart",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "group": "ins_grp_catalogue_5",
+        "order": 1,
+        "width": 15,
+        "height": 7,
+        "label": "Catalogue by type",
+        "chartType": "pie",
+        "legend": "true",
+        "xformat": "YYYY-MM-DD",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#ff7f0e",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#e377c2",
+            "#7f7f7f",
+            "#bcbd22"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1100,
+        "y": 540,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ins_js_005",
+        "type": "json",
+        "z": "ins_z_catalogue",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 540,
+        "wires": [
+            [
+                "ins_ch_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_005",
+        "type": "pythonshell in",
+        "z": "ins_z_catalogue",
+        "name": "type_mix",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 540,
+        "wires": [
+            [
+                "ins_js_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_001",
+        "type": "function",
+        "z": "ins_z_catalogue",
+        "name": "MDL Catalogue: show default filters",
+        "func": "const d = [[\"country\", \"All\"], [\"kind\", \"Series\"], [\"top\", \"500\"]];\nreturn d.map(x => ({topic: x[0], payload: x[1]}));",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 230,
+        "y": 1020,
+        "wires": [
+            [
+                "ins_dd_001"
+            ],
+            [
+                "ins_dd_002"
+            ],
+            [
+                "ins_dd_003"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_002",
+        "type": "inject",
+        "z": "ins_z_catalogue",
+        "name": "init",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 3,
+        "topic": "init",
+        "x": 130,
+        "y": 1020,
+        "wires": [
+            [
+                "ins_fn_001"
+            ]
+        ]
     }
 ]
