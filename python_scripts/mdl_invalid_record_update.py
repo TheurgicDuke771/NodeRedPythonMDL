@@ -12,6 +12,7 @@ checked_ts; a gone page additionally resets the row to the "gone" placeholder va
 Defaults come from MDL_CHECK_BATCH (200 pages per table) and MDL_CHECK_PAUSE (3 s). After a big
 backfill, raise them for a catch-up run (e.g. --limit 2000 --pause 2), then leave the defaults.
 """
+
 import argparse
 import os
 import time

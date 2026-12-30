@@ -20,7 +20,8 @@ max-branches=20
 min-public-methods=1
 
 [SIMILARITIES]
-min-similarity-lines=15
+# black puts one item per line, so the same code spans about twice the lines it used to
+min-similarity-lines=35
 ignore-imports=yes
 ignore-docstrings=yes
 

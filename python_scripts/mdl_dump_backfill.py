@@ -10,6 +10,7 @@ Everything runs in one transaction per database. Without --apply it is rolled ba
 what would change.
     python mdl_dump_backfill.py DUMPFILE [--apply] [--only mdl|emby]
 """
+
 import argparse
 import io
 import re
@@ -24,8 +25,19 @@ COPY_RE = re.compile(r"^COPY public\.(\w+) \((.*?)\) FROM stdin;$")
 
 MDL_STAGES = ("tv", "drama", "movie", "tv_bkp", "drama_bkp", "movie_bkp")
 EMBY_STAGES = ("playbackactivity", "playbackactivity_bkp_20221113")
-EMBY_COLS = ("datecreated", "username", "itemid", "itemtype", "itemname", "playbackmethod",
-             "clientname", "devicename", "playduration", "pauseduration", "remoteaddress")
+EMBY_COLS = (
+    "datecreated",
+    "username",
+    "itemid",
+    "itemtype",
+    "itemname",
+    "playbackmethod",
+    "clientname",
+    "devicename",
+    "playduration",
+    "pauseduration",
+    "remoteaddress",
+)
 EMBY_KEY = ("datecreated", "username", "itemid", "devicename")
 
 

@@ -6,6 +6,7 @@ It also catches titles MDL has retyped (TV Show -> Drama, Drama -> Movie, ...): 
 Dry run by default (prints what it would change). Pass --apply to write.
     python mdl_detail_update.py [--apply] [--limit N] [--pause SECONDS]
 """
+
 import argparse
 import re
 import time
@@ -24,7 +25,11 @@ ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 # What the show page calls each type -> record_type stored in the DB.
 PAGE_TYPE_TO_RECORD_TYPE = {
-    "Drama": "Drama", "Special": "Special", "Movie": "Movie", "TV Program": "TV Show", "TV Show": "TV Show",
+    "Drama": "Drama",
+    "Special": "Special",
+    "Movie": "Movie",
+    "TV Program": "TV Show",
+    "TV Show": "TV Show",
 }
 
 # Rows worth fetching: no episode count (not applicable to movies) or a missing/cut-off synopsis.
@@ -113,8 +118,10 @@ def main() -> None:
                         f"synopsis={len(detail['synopsis'] or '')} chars"
                     )
                     if args.apply:
-                        cur.execute(f'UPDATE {target} SET {", ".join(sets)}, "update_ts" = %s WHERE "id" = %s',
-                                    (*values, ETL_TIME, item_id))
+                        cur.execute(
+                            f'UPDATE {target} SET {", ".join(sets)}, "update_ts" = %s WHERE "id" = %s',
+                            (*values, ETL_TIME, item_id),
+                        )
                         conn.commit()
                     changed += 1
                 except Exception as e:

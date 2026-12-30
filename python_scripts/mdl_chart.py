@@ -7,7 +7,6 @@ import json
 import pandas as pd
 from mdl_seasonal_data import get_seasonal_data
 
-
 seasonal = get_seasonal_data()
 if not seasonal:
     print("[]")  # no data: empty table/chart instead of a crash

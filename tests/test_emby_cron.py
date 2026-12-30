@@ -1,6 +1,7 @@
 # pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
 # (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """emby_report_cron: incremental load, idempotency and error handling, with a fake Emby."""
+
 import os
 import runpy
 
@@ -49,6 +50,7 @@ def emby(db, monkeypatch):
         monkeypatch.setattr(requests, "post", fake.post)
         monkeypatch.setattr("sys.argv", ["emby_report_cron.py", *args])
         runpy.run_path(SCRIPT, run_name="__main__")
+
     return go
 
 

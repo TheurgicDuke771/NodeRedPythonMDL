@@ -1,6 +1,7 @@
 # pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
 # (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """mdl_psql_history: which quarters run, in what order, and how failures are contained."""
+
 from datetime import datetime
 
 import pytest
@@ -42,9 +43,11 @@ def run(monkeypatch, get, argv=()):
 
 def test_each_quarter_is_stored_as_fetched_with_pauses_between(now, monkeypatch, logs):
     seen = []
+
     def get(y, q, scraper=None):
         seen.append((y, q))
         return [item(y * 10 + q)] * 2
+
     stored, sleeps = run(monkeypatch, get)
     assert seen == [(2025, 3), (2025, 4), (2026, 1)] and stored == [2, 2, 2]
     assert sleeps == [h.PAUSE_SECONDS] * 2  # between quarters, not after the last
@@ -63,7 +66,9 @@ def test_full_flag_runs_all_quarters(now, monkeypatch):
 
 def test_session_is_closed_even_if_a_fetch_raises(now, monkeypatch):
     closed = []
-    monkeypatch.setattr(h.cffi_requests, "Session", lambda **kw: type("S", (), {"close": lambda self: closed.append(1)})())
+    monkeypatch.setattr(
+        h.cffi_requests, "Session", lambda **kw: type("S", (), {"close": lambda self: closed.append(1)})()
+    )
     monkeypatch.setattr(h, "get_seasonal_data", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
     monkeypatch.setattr("sys.argv", ["x"])
     with pytest.raises(RuntimeError):

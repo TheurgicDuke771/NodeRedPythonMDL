@@ -19,6 +19,7 @@ What it adds over bare print():
 Output goes to stdout, where Node-RED collects it. Scripts whose stdout is data (the dashboard
 JSON) set MDL_LOG_STREAM=stderr before importing anything, so log lines can never corrupt it.
 """
+
 import logging
 import logging.handlers
 import os
@@ -31,9 +32,10 @@ DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 _SECRETS = (
     (re.compile(r"(X-Emby-Token=)[^&\s'\"]+", re.I), r"\1***"),
-    (re.compile(
-        r"((?:\bpw|password|passwd|pwd|token|api[_-]?key|secret)['\"]?\s*[:=]\s*['\"]?)[^&\s,'\"})]+", re.I
-    ), r"\1***"),
+    (
+        re.compile(r"((?:\bpw|password|passwd|pwd|token|api[_-]?key|secret)['\"]?\s*[:=]\s*['\"]?)[^&\s,'\"})]+", re.I),
+        r"\1***",
+    ),
 )
 
 

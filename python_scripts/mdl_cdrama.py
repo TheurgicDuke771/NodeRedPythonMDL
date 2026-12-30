@@ -6,7 +6,6 @@ import sys
 import pandas as pd
 from mdl_seasonal_data import get_seasonal_data, add_episode_counts
 
-
 seasonal = get_seasonal_data()
 if not seasonal:
     print("[]")  # no data: empty table/chart instead of a crash

@@ -4,6 +4,7 @@
 
 Node-RED's pythonshell node passes msg.payload as argv[1]. See insights_core.run for the failure behaviour.
 """
+
 import os
 
 os.environ.setdefault("MDL_LOG_STREAM", "stderr")  # stdout carries the JSON for Node-RED; logs must not mix into it
