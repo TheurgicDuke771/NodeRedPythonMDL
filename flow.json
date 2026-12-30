@@ -5683,7 +5683,7 @@
             {
                 "field": "country",
                 "title": "Country",
-                "width": "120",
+                "width": "100",
                 "align": "left",
                 "formatter": "plaintext",
                 "formatterParams": {
@@ -5703,7 +5703,7 @@
             {
                 "field": "ranking",
                 "title": "Ranking",
-                "width": "100",
+                "width": "90",
                 "align": "left",
                 "formatter": "plaintext",
                 "formatterParams": {
@@ -5713,7 +5713,7 @@
             {
                 "field": "genres",
                 "title": "Generes",
-                "width": "280",
+                "width": "190",
                 "align": "left",
                 "formatter": "plaintext",
                 "formatterParams": {
@@ -5723,7 +5723,7 @@
             {
                 "field": "rating",
                 "title": "Rating",
-                "width": "90",
+                "width": "80",
                 "align": "left",
                 "formatter": "plaintext",
                 "formatterParams": {

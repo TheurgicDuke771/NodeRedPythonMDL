@@ -135,5 +135,12 @@ docker compose up -d --build
 - Playback data comes from the Playback Reporting plugin for [Emby](https://emby.media).
 - If code, data or ideas are ever taken from another open-source project, it is credited here with a link and its licence.
 
-## Screenshot
-![Screenshot](./Screenshot.png)  
+## Screenshots
+
+The quarter page: country split of the top 100, and the top 10 dramas overall and per country.
+
+![Quarter page](./Screenshot.png)
+
+One of the insight pages (MDL Catalogue), with its filters:
+
+![MDL Catalogue page](./Screenshot-insights.png)
