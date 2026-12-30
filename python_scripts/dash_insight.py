@@ -13,6 +13,7 @@ import sys
 
 import insights_core
 import insights_mdl  # pylint: disable=unused-import  # registers its views
+import insights_emby  # pylint: disable=unused-import  # registers its views
 from mdl_logging import get_logger
 
 log = get_logger()
