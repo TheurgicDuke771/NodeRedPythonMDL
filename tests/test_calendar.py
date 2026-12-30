@@ -141,3 +141,13 @@ def test_caller_supplied_scraper_is_not_closed(html):
     s = FakeSession(default=200, text=html)
     m.get_seasonal_data(2026, 4, scraper=s)
     assert not s.closed
+
+
+def test_add_episode_counts_survives_unreachable_db(monkeypatch):
+    import db_connection
+
+    def boom(_name):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(db_connection, "get_db_connection", boom)
+    assert m.add_episode_counts([{"id": 1, "episodes": None}]) == [{"id": 1, "episodes": None}]
