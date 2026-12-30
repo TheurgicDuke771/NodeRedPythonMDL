@@ -29,8 +29,27 @@ MyDramaList sits behind Cloudflare, which no longer lets `cloudscraper` through.
 | `mdl_clean_placeholders.py [--apply]` | One-off: turns the old "not ranked" / "not rated" numbers (`999999`, `99999`, `0`) in existing rows into NULL, and the old unknown release date `2099-12-31` into `9999-12-31`. Dry run unless `--apply`; safe to repeat. Run it once after the NULL code is live. | one-off |
 | `emby_report_cron.py [--full]` | Appends new Emby playback rows to Postgres. | daily 02:00 |
 | `emby_date.py`, `emby_item_total.py`, `emby_table.py` | JSON for the Emby dashboard. | triggered from the dashboard flow |
+| `dash_insight.py '{"view": "movers", ...}'` | One insight view for the dashboard pages below, as JSON. The request is the view name plus its filters. | on page load, hourly, and on every filter change |
 
 Scripts run from `python_scripts/` and read their settings from the environment (`.env`): `PG_USER`, `PG_PASSWORD`, `PG_HOST`, `PG_PORT`, `MDL_DB_NAME`, `EMBY_DB_NAME`, `EMBY_IP`, `EMBY_USER_NAME`, `EMBY_PASSWORD`, `EMBY_USER_ID`.
+
+## Dashboard pages
+
+Besides the original quarter charts and the Emby page, the dashboard has five insight pages. Each card is one view in `dash_insight.py` (code in `insights_mdl.py` / `insights_emby.py`, shared pieces in `insights_core.py`); the Node-RED flow only wires filters to a view and the result to a chart, table or template. Tables sort on any column and have a filter box per column (text, or a minimum for numbers). All pages reload hourly and have a Refresh button.
+
+| Page | Cards |
+|---|---|
+| MDL Catalogue | genre mix per country, episodes per title, average rating by episode count, titles per year, split by type |
+| MDL Movement | biggest movers (ranking, popularity, rating), title history search, recent releases that already rank, titles that peaked and slipped |
+| Data Health | time since each title was last checked (plus episode / synopsis gaps), unannounced and upcoming titles |
+| Viewing | weekday x hour heatmap, hours per month or week, where you watch, heaviest days and streaks |
+| Watched vs MDL | what you watched matched to MyDramaList by name (completion, rating), backlog ranked by genre fit |
+
+Things worth knowing:
+- Time watched is play duration minus paused time, as in the older Emby charts. Most Emby plays are music, so the Viewing filters default to TV and movies.
+- Emby titles are matched to MDL by name (ignoring case, punctuation, and a trailing year or country tag). Western and differently named shows do not match; the Watched page says how many did.
+- `title_history` only gets a row when a value changes, so the movers compare a title's current value with the last value before the chosen period (its first recorded value for "All time"). The old dump marks "not ranked" as 99999, which the views ignore.
+- To try a view from a shell: `python dash_insight.py '{"view": "episodes_hist", "country": "China"}'`. New views are a function with `@view(name, kind)` in `insights_*.py`; failures are logged to stderr and the widget gets an empty result of the right shape.
 
 ## Data model
 
