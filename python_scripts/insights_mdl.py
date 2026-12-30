@@ -44,10 +44,13 @@ DEFAULT_COUNTRIES = ("South Korea", "China", "Japan")
 
 @view("genre_mix", "chart")
 def genre_mix(ctx, params):
-    """Share of each country's top-N ranked titles that carry a genre (a title has up to three)."""
+    """Share of each country's top-N ranked titles that carry a genre (a title has up to three).
+
+    Korea, China and Japan side by side, or just the one country picked in the dashboard's country filter."""
     top = integer(params, "top", 500, 1, 5000)
-    kind_sql, args = filters({"kind": params.get("kind", "Series")})
-    countries = [c for c in (params.get("countries") or DEFAULT_COUNTRIES) if c in COUNTRIES] or list(DEFAULT_COUNTRIES)
+    kind_sql, args = filters({"kind": params.get("kind", "Series")})  # the country filter is handled below
+    country = params.get("country")
+    countries = [country] if country in COUNTRIES else list(DEFAULT_COUNTRIES)
     cur = ctx.cursor("MDL")
     cur.execute(
         f"""SELECT country, genres FROM (

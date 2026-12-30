@@ -76,6 +76,14 @@ def test_genre_mix_top_n_is_per_country_and_movies_are_excluded_from_series(mdl)
     assert call("genre_mix", top=2, kind="Movie")[0]["labels"] == ["Horror"]
 
 
+def test_genre_mix_country_filter_shows_only_that_country(mdl):
+    mdl.title(1, ranking=1, genres="Romance")
+    mdl.title(2, ranking=1, country="China", genres="Historical")
+    out = call("genre_mix", country="China")[0]
+    assert out["series"] == ["China"] and out["labels"] == ["Historical"]
+    assert call("genre_mix", country="Atlantis")[0]["series"] == ["South Korea", "China", "Japan"]
+
+
 def test_genre_mix_handles_unspaced_genres_and_placeholder(mdl):
     mdl.title(1, ranking=1, genres="Music,Documentary")
     mdl.title(2, ranking=2, genres="Default")
