@@ -1,3 +1,5 @@
+# pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
+# (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """mdl_detail_update: page parsing and the dry-run / apply behaviour."""
 import pytest
 

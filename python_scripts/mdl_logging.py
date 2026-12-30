@@ -31,7 +31,9 @@ DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 _SECRETS = (
     (re.compile(r"(X-Emby-Token=)[^&\s'\"]+", re.I), r"\1***"),
-    (re.compile(r"((?:\bpw|password|passwd|pwd|token|api[_-]?key|secret)['\"]?\s*[:=]\s*['\"]?)[^&\s,'\"})]+", re.I), r"\1***"),
+    (re.compile(
+        r"((?:\bpw|password|passwd|pwd|token|api[_-]?key|secret)['\"]?\s*[:=]\s*['\"]?)[^&\s,'\"})]+", re.I
+    ), r"\1***"),
 )
 
 

@@ -52,7 +52,10 @@ try:
         log.info("Asking Emby for the full history")
 
     headers = {
-        "Authorization": f'''Emby UserId="{os.getenv('EMBY_USER_ID')}",Client="Python", Device="Raspberry Pi 4B", DeviceId="xxx", Version="3.9"''',
+        "Authorization": (
+            f'Emby UserId="{os.getenv("EMBY_USER_ID")}",Client="Python", Device="Raspberry Pi 4B", '
+            'DeviceId="xxx", Version="3.9"'
+        ),
         "Content-Type": "application/json",
     }
     payload = json.dumps({"Username": os.getenv("EMBY_USER_NAME"), "pw": os.getenv("EMBY_PASSWORD")})

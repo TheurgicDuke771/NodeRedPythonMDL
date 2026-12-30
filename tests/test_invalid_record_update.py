@@ -1,3 +1,5 @@
+# pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
+# (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """mdl_invalid_record_update: runs as a script, so each test runs it with a fake site."""
 import os
 import runpy
@@ -6,7 +8,7 @@ import time
 import curl_cffi.requests as cffi
 import pytest
 
-from helpers import FakeSession, Response
+from helpers import FakeSession
 from mdl_psql import inset_into_db
 
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "python_scripts", "mdl_invalid_record_update.py")

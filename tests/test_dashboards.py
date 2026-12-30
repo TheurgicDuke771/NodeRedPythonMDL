@@ -1,3 +1,5 @@
+# pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
+# (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """The scripts whose stdout Node-RED parses as JSON: it must stay valid, whatever happens to the site or DB."""
 import json
 import os
@@ -14,7 +16,7 @@ SCRIPTS = os.path.join(os.path.dirname(__file__), "..", "python_scripts")
 
 def run(script, tmp_path, **env):
     e = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "TMPDIR": str(tmp_path), **env}
-    return subprocess.run([sys.executable, os.path.join(SCRIPTS, script)], capture_output=True, text=True, env=e, cwd=str(tmp_path), timeout=60)
+    return subprocess.run([sys.executable, os.path.join(SCRIPTS, script)], capture_output=True, text=True, check=False, env=e, cwd=str(tmp_path), timeout=60)
 
 
 def seed_cache(tmp_path, items, age=0):
@@ -29,7 +31,8 @@ def seed_cache(tmp_path, items, age=0):
 
 
 def failed_marker(path):
-    open(str(path) + ".failed", "w").close()  # a fresh failure marker makes the fetch skip the network
+    with open(str(path) + ".failed", "w", encoding="utf-8"):
+        pass  # a fresh failure marker makes the fetch skip the network
 
 
 def items():

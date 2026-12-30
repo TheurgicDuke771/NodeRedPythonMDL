@@ -1,6 +1,7 @@
 import os
 
 os.environ.setdefault("MDL_LOG_STREAM", "stderr")  # stdout carries the JSON for Node-RED; logs must not mix into it
+# pylint: disable=wrong-import-position  # the line above has to run before mdl_logging is imported
 import sys
 import pandas as pd
 from mdl_seasonal_data import get_seasonal_data

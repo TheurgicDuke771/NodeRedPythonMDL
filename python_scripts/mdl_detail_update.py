@@ -23,7 +23,9 @@ log = get_logger()
 ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 # What the show page calls each type -> record_type stored in the DB.
-PAGE_TYPE_TO_RECORD_TYPE = {"Drama": "Drama", "Special": "Special", "Movie": "Movie", "TV Program": "TV Show", "TV Show": "TV Show"}
+PAGE_TYPE_TO_RECORD_TYPE = {
+    "Drama": "Drama", "Special": "Special", "Movie": "Movie", "TV Program": "TV Show", "TV Show": "TV Show",
+}
 
 # Rows worth fetching: no episode count (not applicable to movies) or a missing/cut-off synopsis.
 NEEDS_DETAIL = """(

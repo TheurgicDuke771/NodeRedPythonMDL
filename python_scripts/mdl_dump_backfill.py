@@ -50,11 +50,15 @@ def stage(cur, name: str, columns: list, text: str) -> None:
     """Load a dump block into an all-text temp table (casts happen in SQL, so one odd value can't abort COPY)."""
     cols = ", ".join(f'"{c}" text' for c in columns)
     cur.execute(f'CREATE TEMP TABLE "stg_{name}" ({cols}) ON COMMIT DROP')
-    cur.copy_expert(f'COPY "stg_{name}" ({", ".join(chr(34) + c + chr(34) for c in columns)}) FROM STDIN', io.StringIO(text))
+    quoted = ", ".join(f'"{c}"' for c in columns)
+    cur.copy_expert(f'COPY "stg_{name}" ({quoted}) FROM STDIN', io.StringIO(text))
 
 
 def cut_off(alias: str) -> str:
-    return f"({alias}.synopsis IS NULL OR {alias}.synopsis IN ('No synopsis available', 'Remove ads') OR {alias}.synopsis LIKE '%...')"
+    return (
+        f"({alias}.synopsis IS NULL OR {alias}.synopsis IN ('No synopsis available', 'Remove ads') "
+        f"OR {alias}.synopsis LIKE '%...')"
+    )
 
 
 def backfill_mdl(path: str, apply: bool) -> None:
@@ -95,7 +99,10 @@ def backfill_mdl(path: str, apply: bool) -> None:
             """)
             cur.execute("SELECT count(*) FROM cand")
             log.info(f"dump holds {cur.fetchone()[0]} distinct titles")
-            cur.execute("SELECT count(*) FROM (SELECT id FROM stg_tv UNION ALL SELECT id FROM stg_drama UNION ALL SELECT id FROM stg_movie) x")
+            cur.execute(
+                "SELECT count(*) FROM (SELECT id FROM stg_tv UNION ALL SELECT id FROM stg_drama "
+                "UNION ALL SELECT id FROM stg_movie) x"
+            )
             raw = cur.fetchone()[0]
             cur.execute("SELECT count(*) FROM cand")
             log.info(f"{raw - cur.fetchone()[0]} dump rows were the same title filed under two types (newest kept)")
@@ -154,7 +161,10 @@ def backfill_mdl(path: str, apply: bool) -> None:
                 ON CONFLICT (id, snapshot_date) DO NOTHING
             """)
             log.info(f"{cur.rowcount} history snapshots added")
-        conn.commit() if apply else conn.rollback()
+        if apply:
+            conn.commit()
+        else:
+            conn.rollback()
         log.info(f"MDL {'committed' if apply else 'rolled back (dry run)'}")
     finally:
         conn.close()
@@ -165,7 +175,9 @@ def backfill_emby(path: str, apply: bool) -> None:
     conn = get_db_connection(system_name="EMBY")
     try:
         with conn.cursor() as cur:
-            cur.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS playbackactivity_uq ON playbackactivity ({', '.join(EMBY_KEY)})")
+            cur.execute(
+                f"CREATE UNIQUE INDEX IF NOT EXISTS playbackactivity_uq ON playbackactivity ({', '.join(EMBY_KEY)})"
+            )
             total = 0
             for name in EMBY_STAGES:
                 if name not in blocks:
@@ -182,7 +194,10 @@ def backfill_emby(path: str, apply: bool) -> None:
                 """)
                 log.info(f"{cur.rowcount} of {len(blocks[name][1].splitlines())} rows from {name} added")
                 total += cur.rowcount
-        conn.commit() if apply else conn.rollback()
+        if apply:
+            conn.commit()
+        else:
+            conn.rollback()
         log.info(f"Emby {'committed' if apply else 'rolled back (dry run)'}")
     finally:
         conn.close()

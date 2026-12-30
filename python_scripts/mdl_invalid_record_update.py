@@ -97,7 +97,9 @@ def check_table(conn, scraper, table, limit, pause):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--limit", type=int, default=BATCH_LIMIT, help="pages to check per table (default %(default)s)")
-    parser.add_argument("--pause", type=float, default=PAUSE_SECONDS, help="seconds between pages (default %(default)s)")
+    parser.add_argument(
+        "--pause", type=float, default=PAUSE_SECONDS, help="seconds between pages (default %(default)s)"
+    )
     args = parser.parse_args()
 
     scraper = cffi_requests.Session(impersonate="chrome")

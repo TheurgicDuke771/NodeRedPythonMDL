@@ -61,7 +61,9 @@ def _parse_date(text: str) -> str:
 def _parse_card(card: str, section: str) -> dict:
     url = _find(r'<div class="title">\s*<a href="([^"]+)"', card, "")
     item_id = _find(r'data-id="(\d+)"', card) or _find(r"^/(\d+)-", url)
-    cover = _find(r'<img class="img-responsive[^"]*" (?:data-)?src="([^"]+)"', card, "https://i.mydramalist.com/_4c.jpg")
+    cover = _find(
+        r'<img class="img-responsive[^"]*" (?:data-)?src="([^"]+)"', card, "https://i.mydramalist.com/_4c.jpg"
+    )
 
     content_type = _find(r'<div class="content-type">([^<]+)</div>', card, "")
     nationality = content_type
@@ -109,7 +111,7 @@ def _age(path: str) -> float:
 
 
 def _read_json(path: str) -> list:
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -143,7 +145,7 @@ def get_seasonal_data(year: int = None, quarter: int = None, scraper=None) -> li
     own_scraper = scraper is None
     try:
         # The lock makes concurrent callers wait for one fetch instead of all hitting the site.
-        with open(cache_file + ".lock", "w") as lock:
+        with open(cache_file + ".lock", "w", encoding="utf-8") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             if _age(cache_file) < CACHE_MAX_AGE:
                 return _read_json(cache_file)
@@ -153,9 +155,10 @@ def get_seasonal_data(year: int = None, quarter: int = None, scraper=None) -> li
                 scraper = scraper or cffi_requests.Session(impersonate="chrome")
                 items = _fetch_calendar(scraper, year, quarter)
             except Exception:
-                open(cache_file + ".failed", "w").close()
+                with open(cache_file + ".failed", "w", encoding="utf-8"):
+                    pass  # the marker file is the signal
                 raise
-            with open(cache_file + ".tmp", "w") as f:
+            with open(cache_file + ".tmp", "w", encoding="utf-8") as f:
                 json.dump(items, f)
             os.replace(cache_file + ".tmp", cache_file)
             return items
