@@ -4,14 +4,15 @@ os.environ.setdefault("MDL_LOG_STREAM", "stderr")  # stdout carries the JSON for
 # pylint: disable=wrong-import-position  # the line above has to run before mdl_logging is imported
 import sys
 import pandas as pd
-from mdl_seasonal_data import get_seasonal_data
+from mdl_seasonal_data import get_seasonal_data, add_episode_counts
 
 
 seasonal = get_seasonal_data()
 if not seasonal:
     print("[]")  # no data: empty table/chart instead of a crash
     sys.exit(0)
-df = pd.DataFrame(seasonal)
+df = pd.DataFrame(add_episode_counts(seasonal))
+df["episodes"] = df["episodes"].astype("Int64")  # whole numbers (16, not 16.0); blank when unknown
 
 df["title"] = '<a href="https://mydramalist.com' + df["url"] + '">' + df["title"] + "</a>"
 c_df = df[(df["country"] == "China") & (df["type"] != "Movie")].sort_values(by=["ranking"]).reset_index()

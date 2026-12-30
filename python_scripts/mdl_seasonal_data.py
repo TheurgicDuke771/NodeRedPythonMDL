@@ -171,3 +171,32 @@ def get_seasonal_data(year: int = None, quarter: int = None, scraper=None) -> li
     finally:
         if own_scraper and scraper is not None:
             scraper.close()
+
+
+def add_episode_counts(items: list) -> list:
+    """The calendar page has no episode count; fill it in from the detail data stored in the DB.
+
+    Never raises: if the DB is unreachable the charts still render, just without episode counts.
+    """
+    ids = [i["id"] for i in items if i.get("id") is not None]
+    if not ids:
+        return items
+    try:
+        from db_connection import get_db_connection  # pylint: disable=import-outside-toplevel
+        from mdl_schema import TABLES  # pylint: disable=import-outside-toplevel
+
+        found = {}
+        conn = get_db_connection("MDL")
+        try:
+            with conn.cursor() as cur:
+                for table in TABLES:
+                    cur.execute(f"SELECT id, episodes FROM {table} WHERE id = ANY(%s) AND episodes > 0", (ids,))
+                    found.update(cur.fetchall())
+        finally:
+            conn.close()
+    except Exception as exc:
+        log.warning("Episode counts unavailable: %s", exc)
+        return items
+    for item in items:
+        item["episodes"] = found.get(item["id"])
+    return items
