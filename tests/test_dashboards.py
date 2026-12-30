@@ -86,6 +86,23 @@ def test_unranked_titles_sort_last_and_ranks_are_whole_numbers(tmp_path, script,
     assert '"ranking":3,' in out and "3.0" not in out  # no 3.0 for a column that holds a missing value
 
 
+def test_top_dramas_mix_countries_skip_movies_and_sort_by_rank(tmp_path):
+    rows = [
+        item(1, "Movie", country="China", ranking=1, title="A Movie"),
+        item(2, "Drama", country="Japan", ranking=9, title="Nine"),
+        item(3, "TV Show", country="South Korea", ranking=2, title="Two"),
+        item(4, "Drama", country="China", ranking=5, title="Five"),
+        item(5, "Drama", country="Thailand", ranking=None, title="Unranked"),
+    ] + [item(10 + i, "Drama", country="Japan", ranking=20 + i, title=f"R{i}") for i in range(12)]
+    seed_cache(tmp_path, rows)
+    r = run("mdl_top_drama.py", tmp_path)
+    out = json.loads(r.stdout)
+    assert [x["ranking"] for x in out] == [2, 5, 9] + list(range(20, 27))  # ten rows, no movie, ranked first
+    assert [x["country"] for x in out[:3]] == ["South Korea", "China", "Japan"]
+    assert set(out[0]) == {"title", "country", "episodes", "ranking", "genres", "rating"}
+    assert '"ranking":2,' in r.stdout and "2.0" not in r.stdout
+
+
 def test_chart_counts_non_movies_by_country(tmp_path):
     seed_cache(tmp_path, items())
     chart = json.loads(run("mdl_chart.py", tmp_path).stdout)
@@ -94,7 +111,9 @@ def test_chart_counts_non_movies_by_country(tmp_path):
     )
 
 
-@pytest.mark.parametrize("script", ["mdl_kdrama.py", "mdl_cdrama.py", "mdl_jdrama.py", "mdl_chart.py"])
+@pytest.mark.parametrize(
+    "script", ["mdl_kdrama.py", "mdl_cdrama.py", "mdl_jdrama.py", "mdl_top_drama.py", "mdl_chart.py"]
+)
 def test_site_down_and_no_cache_prints_empty_list_not_a_crash(tmp_path, script):
     (tmp_path / "mdl_calendar_cache").mkdir()
     failed_marker(

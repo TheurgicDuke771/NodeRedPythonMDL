@@ -136,7 +136,7 @@
         "type": "ui_group",
         "name": "Top 10 Korean Dramas",
         "tab": "f05dcebfaece5778",
-        "order": 2,
+        "order": 3,
         "disp": true,
         "width": "15",
         "collapse": false,
@@ -147,7 +147,7 @@
         "type": "ui_group",
         "name": "Top 10 Chinese Dramas",
         "tab": "f05dcebfaece5778",
-        "order": 3,
+        "order": 4,
         "disp": true,
         "width": "15",
         "collapse": false,
@@ -158,7 +158,7 @@
         "type": "ui_group",
         "name": "Top 10 Japanese Dramas",
         "tab": "f05dcebfaece5778",
-        "order": 4,
+        "order": 5,
         "disp": true,
         "width": "15",
         "collapse": false,
@@ -834,7 +834,8 @@
                 "3dc2be7d73f5c349",
                 "98c108d047d72462",
                 "fb42c9ab74f00fa5",
-                "a8bffd0775d2ebb6"
+                "a8bffd0775d2ebb6",
+                "top10all0000py01"
             ]
         ]
     },
@@ -5614,5 +5615,126 @@
                 "ins_fn_021"
             ]
         ]
+    },
+    {
+        "id": "top10all0000grp1",
+        "type": "ui_group",
+        "name": "Top 10 Dramas (All Countries)",
+        "tab": "f05dcebfaece5778",
+        "order": 2,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "top10all0000py01",
+        "type": "pythonshell in",
+        "z": "d9127fb3f435705f",
+        "name": "MDL Top Drama",
+        "pyfile": "/data/project/python_scripts/mdl_top_drama.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 380,
+        "y": 660,
+        "wires": [
+            [
+                "top10all0000js01"
+            ]
+        ]
+    },
+    {
+        "id": "top10all0000js01",
+        "type": "json",
+        "z": "d9127fb3f435705f",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 630,
+        "y": 660,
+        "wires": [
+            [
+                "top10all0000tb01"
+            ]
+        ]
+    },
+    {
+        "id": "top10all0000tb01",
+        "type": "ui_table",
+        "z": "d9127fb3f435705f",
+        "group": "top10all0000grp1",
+        "name": "",
+        "order": 1,
+        "width": "15",
+        "height": "7",
+        "columns": [
+            {
+                "field": "title",
+                "title": "Title",
+                "width": "230",
+                "align": "left",
+                "formatter": "html",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "country",
+                "title": "Country",
+                "width": "120",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "episodes",
+                "title": "Episodes",
+                "width": "100",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "ranking",
+                "title": "Ranking",
+                "width": "100",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "genres",
+                "title": "Generes",
+                "width": "280",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "rating",
+                "title": "Rating",
+                "width": "90",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            }
+        ],
+        "outputs": 0,
+        "cts": false,
+        "x": 850,
+        "y": 660,
+        "wires": []
     }
 ]
