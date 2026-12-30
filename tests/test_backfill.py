@@ -114,6 +114,25 @@ def test_placeholders_and_empty_snapshots_are_not_history(db, tmp_path):
     assert db.one("SELECT count(*) FROM title_history") == 0 and counts(db)["drama"] == 1
 
 
+@pytest.mark.parametrize("marker", ["99999", "999999"])
+def test_the_dumps_not_ranked_markers_are_stored_as_null_everywhere(db, tmp_path, marker):
+    """Both markers the old data used, in the live table, its best_* columns and the history."""
+    path = dump(tmp_path, drama=[mdl_row(1, rank=marker, pop=marker, best_rank=marker, best_pop=marker, rating="0",
+                                          best_rating="0", upd="2025-05-01 00:00:00")],
+                bkp=[mdl_row(1, rank="70", pop="90", upd="2023-01-01 00:00:00")])
+    b.backfill_mdl(path, apply=True)
+    assert db.q("SELECT ranking, best_ranking, popularity, best_popularity, rating, best_rating FROM drama WHERE id=1")[0] == (
+        None, None, None, None, None, None)
+    # the all-NULL 2025 snapshot carries no information and is skipped; the real 2023 one stays
+    assert db.q("SELECT snapshot_date::text, ranking, popularity FROM title_history WHERE id=1 ORDER BY 1") == [
+        ("2023-01-01", 70, 90)]
+
+
+def test_a_real_rank_next_to_the_markers_is_kept(db, tmp_path):
+    b.backfill_mdl(dump(tmp_path, drama=[mdl_row(1, rank="99998", pop="1", best_rank="12", best_pop="1", rating="7.5")]), apply=True)
+    assert db.q("SELECT ranking, best_ranking, popularity, rating FROM drama WHERE id=1")[0] == (99998, 12, 1, 7.5)
+
+
 def test_null_episodes_and_odd_text_load(db, tmp_path):
     b.backfill_mdl(dump(tmp_path, drama=[mdl_row(1, eps="\\N", title="Quote\\' and \\\\ backslash", syn="Tab\\tinside")]), apply=True)
     assert db.q("SELECT episodes, title FROM drama")[0][0] is None

@@ -85,7 +85,7 @@ def check_table(conn, scraper, table, limit, pause):
         if gone:
             cur.execute(
                 f"""
-                UPDATE {table} SET ranking = 999999, released_at = '2099-12-31', rating = 0, update_ts = %s
+                UPDATE {table} SET ranking = NULL, released_at = '2099-12-31', rating = NULL, update_ts = %s
                 WHERE id = ANY(%s)
                 """,
                 (ETL_TIME, gone),

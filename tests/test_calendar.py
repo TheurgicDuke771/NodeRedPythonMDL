@@ -32,8 +32,10 @@ def test_parse_real_calendar_fragment(html):
         assert i["title"] and i["country"] and i["genres"] and i["cover"].startswith("https://")
         assert i["thumbnail"] == i["cover"].replace("_4c.", "_4t.")
         assert i["episodes"] is None  # not on the calendar page
-        assert isinstance(i["ranking"], int) and isinstance(i["popularity"], int)
-        assert isinstance(i["rating"], (int, float)) and len(i["released_at"]) == 10
+        assert i["ranking"] is None or isinstance(i["ranking"], int)  # None = not ranked
+        assert i["popularity"] is None or isinstance(i["popularity"], int)
+        assert i["rating"] is None or isinstance(i["rating"], float)  # None = not rated
+        assert len(i["released_at"]) == 10
 
 
 def test_nationality_mapped_to_country(html):

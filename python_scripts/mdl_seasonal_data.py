@@ -42,9 +42,9 @@ def _find(pattern: str, text: str, default=None):
     return unescape(match.group(1).strip()) if match else default
 
 
-def _parse_rank(label: str, card: str) -> int:
+def _parse_rank(label: str, card: str):
     value = _find(rf'<div class="{label}">\s*<div class="stats-num">.*?#(\d+)', card)
-    return int(value) if value else 999999
+    return int(value) if value else None  # not ranked
 
 
 def _parse_date(text: str) -> str:
@@ -85,7 +85,7 @@ def _parse_card(card: str, section: str) -> dict:
         "episodes": None,  # not shown on the calendar page
         "ranking": _parse_rank("ranking", card),
         "popularity": _parse_rank("popularity", card),
-        "rating": float(rating) if rating else 0,
+        "rating": float(rating) if rating else None,  # not rated
         "released_at": _parse_date(_find(r'<div class="release-time">([^<]+)</div>', card)),
         "synopsis": _find(r'<p class="synopsis">(.*?)</p>', card, "No synopsis available"),
         "genres": ", ".join(genres) if genres else "Default",

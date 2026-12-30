@@ -55,6 +55,17 @@ def test_country_tables_are_valid_json_and_filtered(tmp_path, script, country):
     assert all(set(x) == {"title", "episodes", "ranking", "genres", "rating"} and x["title"].startswith("<a href=") for x in rows)
 
 
+@pytest.mark.parametrize("script,country", [("mdl_kdrama.py", "South Korea"), ("mdl_cdrama.py", "China"), ("mdl_jdrama.py", "Japan")])
+def test_unranked_titles_sort_last_and_ranks_are_whole_numbers(tmp_path, script, country):
+    rows = [item(1, "Drama", country=country, ranking=None, title="Unranked"),
+            item(2, "Drama", country=country, ranking=7, title="Seven"),
+            item(3, "Drama", country=country, ranking=3, title="Three", rating=None)]
+    seed_cache(tmp_path, rows)
+    out = run(script, tmp_path).stdout
+    assert [r["ranking"] for r in json.loads(out)] == [3, 7, None]
+    assert '"ranking":3,' in out and "3.0" not in out  # no 3.0 for a column that holds a missing value
+
+
 def test_chart_counts_non_movies_by_country(tmp_path):
     seed_cache(tmp_path, items())
     chart = json.loads(run("mdl_chart.py", tmp_path).stdout)

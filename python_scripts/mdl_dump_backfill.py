@@ -15,7 +15,7 @@ import io
 import re
 
 from db_connection import get_db_connection
-from mdl_schema import COLUMNS, TABLES, UNRANKED, ensure_mdl_schema
+from mdl_schema import COLUMNS, DUMP_UNRANKED, TABLES, ensure_mdl_schema
 from mdl_logging import get_logger
 
 log = get_logger()
@@ -61,6 +61,17 @@ def cut_off(alias: str) -> str:
     )
 
 
+def rank_or_null(column: str) -> str:
+    """SQL for a dump column holding a rank: the dump's 'not ranked' markers become NULL."""
+    markers = ", ".join(str(m) for m in DUMP_UNRANKED)
+    return f"CASE WHEN {column}::int IN ({markers}) THEN NULL ELSE {column}::int END"
+
+
+def rating_or_null(column: str) -> str:
+    """SQL for a dump column holding a rating: 0 ('not rated') becomes NULL."""
+    return f"NULLIF({column}::numeric(4,2), 0)"
+
+
 def backfill_mdl(path: str, apply: bool) -> None:
     blocks = read_copy_blocks(path, set(MDL_STAGES))
     missing = [t for t in MDL_STAGES if t not in blocks]
@@ -80,11 +91,12 @@ def backfill_mdl(path: str, apply: bool) -> None:
                 rtype = "record_type"
                 main_selects.append(f"""
                     SELECT '{src}' AS src, id::int AS id, title, NULLIF(episodes, '\\N')::int AS episodes,
-                           ranking::int AS ranking, best_ranking::int AS best_ranking,
-                           popularity::int AS popularity, best_popularity::int AS best_popularity,
+                           {rank_or_null('ranking')} AS ranking, {rank_or_null('best_ranking')} AS best_ranking,
+                           {rank_or_null('popularity')} AS popularity,
+                           {rank_or_null('best_popularity')} AS best_popularity,
                            country, content_type, {rtype} AS record_type, synopsis, released_at::date AS released_at,
-                           url, genres, thumbnail, cover, rating::numeric(4,2) AS rating,
-                           best_rating::numeric(4,2) AS best_rating, insert_ts::timestamp AS insert_ts,
+                           url, genres, thumbnail, cover, {rating_or_null('rating')} AS rating,
+                           {rating_or_null('best_rating')} AS best_rating, insert_ts::timestamp AS insert_ts,
                            update_ts::timestamp AS update_ts
                     FROM stg_{src}""")
             cur.execute(f"""
@@ -145,8 +157,8 @@ def backfill_mdl(path: str, apply: bool) -> None:
             # 3) ranking / popularity / rating snapshots -> title_history, skipping repeats of the previous value
             snaps = " UNION ALL ".join(
                 f"SELECT id::int AS id, update_ts::timestamp::date AS snapshot_date, "
-                f"NULLIF(ranking::int, {UNRANKED}) AS ranking, NULLIF(popularity::int, {UNRANKED}) AS popularity, "
-                f"NULLIF(rating::numeric(4,2), 0) AS rating FROM stg_{s} WHERE update_ts <> '\\N'"
+                f"{rank_or_null('ranking')} AS ranking, {rank_or_null('popularity')} AS popularity, "
+                f"{rating_or_null('rating')} AS rating FROM stg_{s} WHERE update_ts <> '\\N'"
                 for s in MDL_STAGES
             )
             cur.execute(f"""

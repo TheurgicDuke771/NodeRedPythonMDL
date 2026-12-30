@@ -36,8 +36,8 @@ def test_200_stamps_checked_ts_404_marks_gone(db, make_item, monkeypatch):
     run_script(monkeypatch, FakeSession({url(1): 200, url(2): 404, url(3): 404}))
     assert db.one("SELECT checked_ts > now() - interval '1 minute' FROM drama WHERE id=1")
     assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=1") == [(100, "2026-10-01", 8.5)]  # untouched data
-    assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=2") == [(999999, "2099-12-31", 0)]
-    assert db.one("SELECT ranking FROM movie WHERE id=3") == 999999
+    assert db.q("SELECT ranking, released_at::text, rating FROM drama WHERE id=2") == [(None, "2099-12-31", None)]
+    assert db.one("SELECT ranking FROM movie WHERE id=3") is None
 
 
 @pytest.mark.parametrize("plan,gone", [(404, True), (410, True), (500, True), ([500, 200], False), ([500, 404], True), (503, False)])
@@ -46,7 +46,7 @@ def test_what_counts_as_gone(db, make_item, monkeypatch, plan, gone):
     inset_into_db([make_item(1)])
     age(db, "drama", [1], 40)
     run_script(monkeypatch, FakeSession({url(1): plan}))
-    assert (db.one("SELECT ranking FROM drama WHERE id=1") == 999999) is gone
+    assert (db.one("SELECT ranking FROM drama WHERE id=1") is None) is gone
 
 
 def test_a_500_is_asked_twice_other_statuses_once(db, make_item, monkeypatch):
@@ -78,7 +78,7 @@ def test_a_network_error_does_not_lose_the_rest_of_the_batch(db, make_item, monk
     age(db, "drama", [1, 2, 3], 40)
     run_script(monkeypatch, FakeSession({url(1): 200, url(2): TimeoutError("timed out"), url(3): 404}))
     assert db.one("SELECT checked_ts > now() - interval '1 minute' FROM drama WHERE id=1")
-    assert db.one("SELECT ranking FROM drama WHERE id=3") == 999999
+    assert db.one("SELECT ranking FROM drama WHERE id=3") is None
     assert db.one("SELECT checked_ts < now() - interval '30 days' FROM drama WHERE id=2") and "request failed" in logs.text
 
 
@@ -136,7 +136,7 @@ def test_runs_on_the_first_release_schema(db, monkeypatch):
     db.q("INSERT INTO drama (id, title, url, update_ts) VALUES (1, 'old', %s, now() - interval '90 days')", (url(1),))
     s = FakeSession({url(1): 404})
     run_script(monkeypatch, s)
-    assert db.one("SELECT ranking FROM drama WHERE id=1") == 999999
+    assert db.one("SELECT ranking FROM drama WHERE id=1") is None
 
 
 def test_closes_session_and_connection(db, monkeypatch):

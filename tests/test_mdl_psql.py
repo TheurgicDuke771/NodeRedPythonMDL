@@ -4,6 +4,7 @@
 import pytest
 
 import mdl_psql
+import mdl_schema
 from mdl_psql import inset_into_db, table_for
 
 
@@ -41,10 +42,28 @@ def test_update_keeps_best_values(db, make_item):
     assert db.q("SELECT best_ranking, best_popularity, best_rating FROM drama WHERE id=1")[0] == (10, 20, 9.5)
 
 
-def test_unranked_placeholder_never_beats_a_real_best(db, make_item):
-    inset_into_db([make_item(1, ranking=40)])
-    inset_into_db([make_item(1, ranking=999999)])
-    assert db.one("SELECT best_ranking FROM drama WHERE id=1") == 40
+@pytest.mark.parametrize("unranked", [None, 0, 999999, "n/a", ""])
+def test_becoming_unranked_keeps_the_best_and_stores_null(db, make_item, unranked):
+    inset_into_db([make_item(1, ranking=40, popularity=50, rating=8.0)])
+    inset_into_db([make_item(1, ranking=unranked, popularity=unranked, rating=unranked)])
+    assert db.q("SELECT ranking, best_ranking, popularity, best_popularity, rating, best_rating FROM drama WHERE id=1")[0] == (
+        None, 40, None, 50, None, 8.0)
+
+
+def test_first_rank_after_unranked_becomes_the_best(db, make_item):
+    inset_into_db([make_item(1, ranking=None, popularity=None, rating=None)])
+    assert db.q("SELECT ranking, best_ranking, rating, best_rating FROM drama WHERE id=1")[0] == (None, None, None, None)
+    inset_into_db([make_item(1, ranking=700, popularity=80, rating=7.5)])
+    assert db.q("SELECT ranking, best_ranking, popularity, best_popularity, rating, best_rating FROM drama WHERE id=1")[0] == (
+        700, 700, 80, 80, 7.5, 7.5)
+
+
+def test_unranked_to_unranked_is_not_a_change(db, make_item):
+    inset_into_db([make_item(1, ranking=None, popularity=None, rating=None)])
+    first = db.one("SELECT update_ts FROM drama WHERE id=1")
+    inset_into_db([make_item(1, ranking=None, popularity=None, rating=None)])
+    assert db.one("SELECT update_ts FROM drama WHERE id=1") == first
+    assert db.one("SELECT count(*) FROM title_history") == 0
 
 
 def test_episodes_never_overwritten_by_null(db, make_item):
@@ -100,7 +119,7 @@ def test_history_rules(db, make_item):
 
 
 def test_history_stores_unranked_and_unrated_as_null_and_skips_all_null(db, make_item):
-    inset_into_db([make_item(1, ranking=999999, popularity=999999, rating=0), make_item(2, ranking=999999, popularity=5, rating=None)])
+    inset_into_db([make_item(1, ranking=None, popularity=None, rating=None), make_item(2, ranking=None, popularity=5, rating=None)])
     assert db.q("SELECT id, ranking, popularity, rating FROM title_history") == [(2, None, 5, None)]
 
 
@@ -147,7 +166,7 @@ def test_bad_items_are_skipped_good_ones_stored(db, make_item, logs):
 def test_defaults_and_validation(db, make_item):
     inset_into_db([{"id": 1, "type": "Drama", "released_at": "not-a-date", "rating": None}])
     row = db.q("SELECT title, released_at, rating, ranking, popularity, genres, country, synopsis FROM drama WHERE id=1")[0]
-    assert row == ("No working Title", __import__("datetime").date(2099, 12, 31), 0, 999999, 999999, "Default", "Country Name Not Found", "No synopsis available")
+    assert row == ("No working Title", __import__("datetime").date(2099, 12, 31), None, None, None, "Default", "Country Name Not Found", "No synopsis available")
 
 
 def test_empty_input_touches_nothing(db):
@@ -162,8 +181,9 @@ def test_unicode_quotes_and_sql_metacharacters_are_data(db, make_item):
 
 
 def test_database_error_rolls_the_whole_batch_back(db, make_item, logs):
-    ok, boom = make_item(1), make_item(2, ranking=2 ** 40)  # integer overflow
-    assert inset_into_db([ok, boom]) == 0
+    db.q("""CREATE FUNCTION refuse_two() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'no thanks'; END $$ LANGUAGE plpgsql;
+            CREATE TRIGGER refuse BEFORE INSERT ON drama FOR EACH ROW WHEN (NEW.id = 2) EXECUTE FUNCTION refuse_two()""")
+    assert inset_into_db([make_item(1), make_item(2), make_item(3)]) == 0
     assert sum(counts(db).values()) == 0 and "ERROR" in logs.text
 
 
@@ -177,3 +197,44 @@ def test_db_unreachable_returns_zero_without_raising(db, make_item, monkeypatch,
     monkeypatch.setenv("PG_PORT", "1")
     monkeypatch.setenv("PG_CONNECT_TIMEOUT", "2")
     assert inset_into_db([make_item(1)]) == 0 and "ERROR" in logs.text
+
+
+@pytest.mark.parametrize("value,expected", [
+    (5, 5), ("5", 5), (5.0, 5), (999998, 999998), (0, None), (-3, None), (999999, None), (2 ** 40, None),
+    (5.5, None), ("n/a", None), ("", None), (None, None), (True, None), (float("nan"), None), (float("inf"), None),
+    ([1], None),
+])
+def test_clean_rank(value, expected):
+    assert mdl_schema.clean_rank(value) == expected
+
+
+@pytest.mark.parametrize("value,expected", [
+    (8.5, 8.5), ("8.5", 8.5), (10, 10.0), (7.126, 7.13), (0, None), (-1, None), (10.5, None),
+    ("n/a", None), (None, None), (True, None), (float("nan"), None),
+])
+def test_clean_rating(value, expected):
+    assert mdl_schema.clean_rating(value) == expected
+
+
+@pytest.mark.parametrize("value,expected", [(16, 16), ("16", 16), (0, 0), (None, None), (-1, None), (10000, None), (1.5, None), ("x", None)])
+def test_clean_count(value, expected):
+    assert mdl_schema.clean_count(value) == expected
+
+
+def test_clean_id_and_text():
+    assert mdl_schema.clean_id("123") == 123 and mdl_schema.clean_id(0) is None and mdl_schema.clean_id(2 ** 31) is None
+    assert mdl_schema.clean_id(None) is None and mdl_schema.clean_id("abc") is None
+    assert mdl_schema.clean_text("a\x00b ", "d") == "ab" and mdl_schema.clean_text("  ", "d") == "d"
+    assert mdl_schema.clean_text(None, "d") == "d" and mdl_schema.clean_text(12, "d") == "12"
+
+
+def test_bad_values_never_fail_the_batch(db, make_item):
+    """NUL characters, huge numbers, wrong types: cleaned or the one item skipped; the rest is stored."""
+    bad = [make_item(1, title="nul\x00 inside", synopsis="\x00", ranking=2 ** 40, popularity="x", rating=99, episodes=10 ** 9),
+           make_item(2, ranking=[1], genres=None, country=None, content_type="", type=5),
+           make_item(2 ** 40), make_item("abc"), make_item(None), make_item(7, type=None), make_item(8)]
+    assert inset_into_db(bad) == 3  # ids 1, 2 and 8; the other four are rejected with a warning
+    assert db.q("SELECT title, synopsis, ranking, popularity, rating, episodes FROM drama WHERE id=1")[0] == (
+        "nul inside", "No synopsis available", None, None, None, None)
+    assert db.q("SELECT genres, country, content_type, ranking, record_type FROM tv WHERE id=2")[0] == (
+        "Default", "Country Name Not Found", "Content Type Not Found", None, "5")

@@ -1,7 +1,9 @@
 from datetime import datetime
 from psycopg2.extras import execute_values
 from db_connection import get_db_connection
-from mdl_schema import COLUMNS, TABLES, UNRANKED, ensure_mdl_schema
+from mdl_schema import (
+    COLUMNS, TABLES, clean_count, clean_id, clean_rank, clean_rating, clean_text, ensure_mdl_schema,
+)
 from mdl_logging import get_logger
 
 log = get_logger()
@@ -53,17 +55,20 @@ def move_if_reclassified(cur, item_id: int, table_name: str) -> None:
 
 
 def _to_row(item: dict) -> tuple:
-    """One calendar item -> (table, values in COLUMNS order). Raises on an unusable item."""
-    item_id = item.get("id")
+    """One calendar item -> (table, values in COLUMNS order). Raises on an unusable item.
+
+    Every value is checked here, once, so a bad one is cleaned or rejected instead of failing the whole batch."""
+    item_id = clean_id(item.get("id"))
     if item_id is None:
         raise Exception(f"ID Not Found. {item}")
-    item_type = item.get("type")
-    if item_type is None:
+    item_type = clean_text(item.get("type"), "")
+    if not item_type:
         raise Exception(f"Type Not Found. {item}")
 
-    ranking = item.get("ranking", UNRANKED)
-    popularity = item.get("popularity", UNRANKED)
-    rating = item.get("rating") or 0  # column is numeric(4,2)
+    # not ranked / not rated is NULL; anything that is not a real number is treated the same way
+    ranking = clean_rank(item.get("ranking"))
+    popularity = clean_rank(item.get("popularity"))
+    rating = clean_rating(item.get("rating"))
     released_at = item.get("released_at", "2099-12-31")
     try:
         datetime.strptime(released_at, "%Y-%m-%d")
@@ -71,13 +76,13 @@ def _to_row(item: dict) -> tuple:
         released_at = "2099-12-31"
 
     values = (
-        item_id, item.get("title", "No working Title"), item.get("episodes"), ranking, ranking,
-        popularity, popularity, item.get("country", "Country Name Not Found"),
-        item.get("content_type", "Content Type Not Found"), item_type,
-        item.get("synopsis") or "No synopsis available", released_at,
-        f"https://mydramalist.com{item.get('url', '')}", item.get("genres", "Default"),
-        item.get("thumbnail", "https://i.mydramalist.com/_4t.jpg"),
-        item.get("cover", "https://i.mydramalist.com/_4c.jpg"), rating, rating,
+        item_id, clean_text(item.get("title"), "No working Title"), clean_count(item.get("episodes")), ranking,
+        ranking, popularity, popularity, clean_text(item.get("country"), "Country Name Not Found"),
+        clean_text(item.get("content_type"), "Content Type Not Found"), item_type,
+        clean_text(item.get("synopsis"), "No synopsis available"), released_at,
+        f"https://mydramalist.com{clean_text(item.get('url'), '')}", clean_text(item.get("genres"), "Default"),
+        clean_text(item.get("thumbnail"), "https://i.mydramalist.com/_4t.jpg"),
+        clean_text(item.get("cover"), "https://i.mydramalist.com/_4c.jpg"), rating, rating,
         ETL_TIME, ETL_TIME, ETL_TIME,
     )
     return table_for(item_type), values
@@ -152,13 +157,7 @@ def inset_into_db(content_list: list) -> int:
                 execute_values(cur, _upsert_sql(table), batch, page_size=500)
 
             # ranking / popularity / rating over time; a row is added only when one of them changed
-            history = [
-                (
-                    v[0], None if v[3] == UNRANKED else v[3], None if v[5] == UNRANKED else v[5],
-                    v[16] or None, ETL_TIME[:10],
-                )
-                for _, v in rows.values()
-            ]
+            history = [(v[0], v[3], v[5], v[16], ETL_TIME[:10]) for _, v in rows.values()]
             execute_values(cur, HISTORY_SQL, history, template="(%s::int, %s::int, %s::int, %s::numeric, %s::date)")
         conn.close()
         return len(rows)
