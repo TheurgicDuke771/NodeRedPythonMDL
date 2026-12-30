@@ -1,28 +1,11 @@
 import warnings
 from datetime import datetime
-import requests
 import pandas as pd
 from db_connection import get_db_connection
 
 
 warnings.filterwarnings("ignore")
 ETL_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-
-def get_synopsis(item_url: str) -> str:
-    details_url = f"https://kuryana.vercel.app/id{item_url}"
-    try:
-        response_raw = requests.request("GET", details_url)
-        if response_raw.status_code == 200:
-            response = response_raw.json()
-            synopsis_str = str(response["data"]["synopsis"])
-            synopsis = synopsis_str.replace("'", "''") if synopsis_str != "" else "No synopsis available"
-            return synopsis
-        else:
-            raise Exception(f"URL: {details_url}. Response: {response_raw.text}")
-    except Exception as e:
-        print(f"{ETL_TIME} WARNING: {str(e)}")
-        return "No synopsis available"
 
 
 def inset_into_db(content_list: list) -> int:
@@ -32,12 +15,14 @@ def inset_into_db(content_list: list) -> int:
         conn = get_db_connection(system_name="MDL")
         with conn, conn.cursor() as cur:
             for item in content_list:
+                # A savepoint per row, so one bad row doesn't abort the rest of the batch.
+                cur.execute("SAVEPOINT item")
                 try:
                     item_id = item.get("id")
                     if item_id is None:
                         raise Exception(f"ID Not Found. {item}")
 
-                    title = item.get("title", "No working Title").replace("'", "''")
+                    title = item.get("title", "No working Title")
                     episodes = item.get("episodes", 0)
                     ranking = item.get("ranking", 999999)
                     popularity = item.get("popularity", 999999)
@@ -57,7 +42,8 @@ def inset_into_db(content_list: list) -> int:
                     genres = item.get("genres", "Default")
                     thumbnail = item.get("thumbnail", "https://i.mydramalist.com/_4t.jpg")
                     cover = item.get("cover", "https://i.mydramalist.com/_4c.jpg")
-                    rating = item.get("rating", 999999)
+                    rating = item.get("rating") or 0  # column is numeric(4,2)
+                    synopsis = item.get("synopsis") or "No synopsis available"
 
                     table_name = (
                         "movie" if item_type == "Movie"
@@ -69,7 +55,6 @@ def inset_into_db(content_list: list) -> int:
                     result = pd.read_sql(fetch_query, conn, params=(item_id,))
 
                     if len(result) == 0:
-                        synopsis = get_synopsis(item.get("url", "")) or "No synopsis available"
                         insert_query = f"""
                         INSERT INTO {table_name} 
                         ("id", "title", "episodes", "ranking", 
@@ -87,17 +72,10 @@ def inset_into_db(content_list: list) -> int:
                         ))
                         affected_rec_cnt += 1
                     else:
-                        existing_synopsis = result["synopsis"].values[0]
-                        needs_synopsis = (
-                            existing_synopsis == "No synopsis available"
-                            or existing_synopsis[-3:] == "..."
-                            or existing_synopsis == "Remove ads"
-                        )
-                        synopsis = get_synopsis(item.get("url", "")) if needs_synopsis else existing_synopsis
                         update_query = f"""
                         UPDATE {table_name} SET 
                         "title" = %s,
-                        "episodes" = %s, 
+                        "episodes" = COALESCE(%s, "episodes"), 
                         "ranking" = %s, 
                         "best_ranking" = case when ("best_ranking" > %s) then %s else "best_ranking" end,
                         "popularity" = %s, 
@@ -105,7 +83,10 @@ def inset_into_db(content_list: list) -> int:
                         "country" = %s,
                         "content_type" = %s, 
                         "record_type" = %s,
-                        "synopsis" = %s, 
+                        "synopsis" = CASE  -- the calendar only has a cut-off synopsis; keep a full one already stored
+                            WHEN "synopsis" IS NULL OR "synopsis" IN ('No synopsis available', 'Remove ads')
+                                 OR "synopsis" LIKE '%%...' THEN %s
+                            ELSE "synopsis" END, 
                         "released_at" = %s, 
                         "url" = %s, 
                         "genres" = %s, 
@@ -123,6 +104,7 @@ def inset_into_db(content_list: list) -> int:
                         ))
                         affected_rec_cnt += 1
                 except Exception as e:
+                    cur.execute("ROLLBACK TO SAVEPOINT item")
                     print(f"{ETL_TIME} WARNING: {str(e)}")
             conn.commit()
         return affected_rec_cnt
