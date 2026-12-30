@@ -168,7 +168,7 @@ def test_binge_days_and_stats(env):
 
 def test_top_watched_matches_mdl_titles_and_computes_completion(env):
     env.title(1, title="Moonshine", episodes=10, rating=8.2, genres="Romance")
-    env.title(2, title="Moonshine", episodes=16, rating=6.0, ranking=999999)  # same name, worse: not chosen
+    env.title(2, title="Moonshine", episodes=16, rating=6.0, ranking=None)  # same name, worse: not chosen
     env.title(3, table="movie", title="Aladdin", episodes=1, rating=7.0, record_type="Movie", ranking=5)
     episodes(env, "Moonshine (KR)", 5, datetime(2026, 1, 1, 20), minutes=60)
     env.play(datetime(2026, 1, 20, 20), "Aladdin", kind="Movie", minutes=90, item_id=999)

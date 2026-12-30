@@ -3,12 +3,12 @@
 Time watched is play duration minus paused time, the same measure the existing Emby charts use.
 """
 
+import math
 import re
 from collections import defaultdict
 from datetime import date, timedelta
 
 from insights_core import (
-    UNRANKED,
     chart,
     choice,
     col,
@@ -16,7 +16,6 @@ from insights_core import (
     filters,
     integer,
     norm_title,
-    ranked,
     split_genres,
     table,
     titles_sql,
@@ -240,7 +239,7 @@ def mdl_lookup(ctx):
         key = norm_title(row["title"])
         if not key:
             continue
-        rank = (row["ranking"] if row["ranking"] not in (None, 0) else UNRANKED, -(float(row["rating"] or 0)))
+        rank = (row["ranking"] or math.inf, -(float(row["rating"] or 0)))
         if key not in best or rank < best[key][0]:
             best[key] = (rank, row)
     return {key: row for key, (_, row) in best.items()}
@@ -351,9 +350,9 @@ def backlog(ctx, params):
         f"""SELECT title, url, country, record_type, episodes, rating, ranking, genres, released_at
             FROM {titles_sql()}
             {where(sql + ['rating >= %s', 'episodes BETWEEN 1 AND %s', 'released_at <= current_date',
-                          'ranking <> %s'])}
+                          'ranking IS NOT NULL'])}
             ORDER BY ranking LIMIT 4000""",
-        args + [min_rating, max_eps, UNRANKED],
+        args + [min_rating, max_eps],
     )
     rows = []
     for r in dict_rows(cur):
@@ -361,8 +360,8 @@ def backlog(ctx, params):
             continue
         genres = split_genres(r["genres"])
         fit = round(100 * sum(share.get(g, 0) for g in genres) / len(genres), 1) if genres and share else None
-        rows.append(dict(r, rating=float(r["rating"]), ranking=ranked(r["ranking"]), fit=fit))
-    rows.sort(key=lambda r: (-(r["fit"] or 0), r["ranking"] or UNRANKED))
+        rows.append(dict(r, rating=float(r["rating"]), fit=fit))
+    rows.sort(key=lambda r: (-(r["fit"] or 0), r["ranking"]))
     columns = [
         col("title", "Title", 260, link="url"),
         col("country", "Country", 110),
