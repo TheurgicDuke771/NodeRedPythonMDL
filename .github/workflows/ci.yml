@@ -61,11 +61,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the Node-RED image
         run: docker build -f docker/Dockerfile --build-context project=. -t local/node-red-mdl:ci docker
-      - name: Scan the image (report only for now, see the log)
+      - name: Scan the image (HIGH findings are listed; they do not fail the build)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: local/node-red-mdl:ci
-          severity: CRITICAL,HIGH
+          severity: HIGH
           ignore-unfixed: true
-          exit-code: "0"  # switch to "1" once the base image findings are dealt with
+          exit-code: "0"
+          vuln-type: os,library
+      - name: Scan the image (a fixable CRITICAL vulnerability fails the build)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/node-red-mdl:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
           vuln-type: os,library
