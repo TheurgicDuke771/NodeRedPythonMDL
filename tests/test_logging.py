@@ -1,3 +1,5 @@
+# pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
+# (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 import logging
 import os
 import subprocess
@@ -14,7 +16,7 @@ SCRIPTS = os.path.join(os.path.dirname(__file__), "..", "python_scripts")
 def run(code, **env):
     """Run code in a fresh interpreter with the logger importable; returns the CompletedProcess."""
     full_env = {**os.environ, "PYTHONPATH": SCRIPTS, "PYTHONDONTWRITEBYTECODE": "1", **env}
-    return subprocess.run([sys.executable, "-c", textwrap.dedent(code)], capture_output=True, text=True, env=full_env)
+    return subprocess.run([sys.executable, "-c", textwrap.dedent(code)], capture_output=True, text=True, check=False, env=full_env)
 
 
 def test_line_format_and_levels():

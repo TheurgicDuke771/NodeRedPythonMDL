@@ -1,3 +1,5 @@
+# pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
+# (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """Test setup. Needs a throwaway Postgres (never point this at a real database: tables are dropped).
 
     docker run -d --name mdl-pytest -e POSTGRES_PASSWORD=t -p 127.0.0.1:55436:5432 postgres:17-alpine
@@ -12,12 +14,12 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "python_scripts"))
 
-PG = dict(
-    host=os.getenv("TEST_PG_HOST", "127.0.0.1"),
-    port=os.getenv("TEST_PG_PORT", "55436"),
-    user=os.getenv("TEST_PG_USER", "postgres"),
-    password=os.getenv("TEST_PG_PASSWORD", "t"),
-)
+PG = {
+    "host": os.getenv("TEST_PG_HOST", "127.0.0.1"),
+    "port": os.getenv("TEST_PG_PORT", "55436"),
+    "user": os.getenv("TEST_PG_USER", "postgres"),
+    "password": os.getenv("TEST_PG_PASSWORD", "t"),
+}
 MDL_DB, EMBY_DB = "mdl_test", "emby_test"
 
 # The schema as first released (before checked_ts / title_history), so migrations are exercised too.
@@ -87,11 +89,11 @@ def db(pg_server, monkeypatch):
     return Helper()
 
 
-def item(id=1, type="Drama", **over):
+def item(item_id=1, kind="Drama", **over):
     """A calendar item as parse_calendar() returns it."""
     base = {
-        "id": id, "title": f"Show {id}", "url": f"/{id}-show-{id}", "type": type,
-        "content_type": f"Korean {'TV Show' if type == 'TV Show' else type}", "country": "South Korea",
+        "id": item_id, "title": f"Show {item_id}", "url": f"/{item_id}-show-{item_id}", "type": kind,
+        "content_type": f"Korean {kind}", "country": "South Korea",
         "episodes": None, "ranking": 100, "popularity": 200, "rating": 8.5, "released_at": "2026-10-01",
         "synopsis": "Cut off synopsis...", "genres": "Romance, Drama",
         "cover": "https://i.mydramalist.com/x_4c.jpg", "thumbnail": "https://i.mydramalist.com/x_4t.jpg",

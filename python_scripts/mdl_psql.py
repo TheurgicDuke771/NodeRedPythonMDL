@@ -153,7 +153,10 @@ def inset_into_db(content_list: list) -> int:
 
             # ranking / popularity / rating over time; a row is added only when one of them changed
             history = [
-                (v[0], None if v[3] == UNRANKED else v[3], None if v[5] == UNRANKED else v[5], v[16] or None, ETL_TIME[:10])
+                (
+                    v[0], None if v[3] == UNRANKED else v[3], None if v[5] == UNRANKED else v[5],
+                    v[16] or None, ETL_TIME[:10],
+                )
                 for _, v in rows.values()
             ]
             execute_values(cur, HISTORY_SQL, history, template="(%s::int, %s::int, %s::int, %s::numeric, %s::date)")

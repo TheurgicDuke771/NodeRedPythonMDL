@@ -1,3 +1,5 @@
+# pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
+# (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """Calendar parsing, fetching, caching and failure fallbacks (no network)."""
 import json
 import os
@@ -18,7 +20,8 @@ def isolated(tmp_path, monkeypatch):
 
 @pytest.fixture
 def html():
-    return open(FIXTURE, encoding="utf8").read()
+    with open(FIXTURE, encoding="utf8") as f:
+        return f.read()
 
 
 def test_parse_real_calendar_fragment(html):
@@ -103,7 +106,8 @@ def test_failure_falls_back_to_recent_cache(html, logs):
 def test_failure_with_no_or_ancient_cache_returns_empty(html):
     assert m.get_seasonal_data(2026, 4, scraper=FakeSession(default=403)) == []
     os.remove(os.path.join(m.CACHE_DIR, "q4-2026.json.failed"))
-    json.dump([{"id": 1}], open(os.path.join(m.CACHE_DIR, "q4-2026.json"), "w"))
+    with open(os.path.join(m.CACHE_DIR, "q4-2026.json"), "w", encoding="utf-8") as f:
+        json.dump([{"id": 1}], f)
     old = os.path.getmtime(os.path.join(m.CACHE_DIR, "q4-2026.json")) - m.STALE_MAX_AGE - 60
     os.utime(os.path.join(m.CACHE_DIR, "q4-2026.json"), (old, old))
     assert m.get_seasonal_data(2026, 4, scraper=FakeSession(default=403)) == []

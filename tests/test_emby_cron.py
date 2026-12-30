@@ -1,3 +1,5 @@
+# pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
+# (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """emby_report_cron: incremental load, idempotency and error handling, with a fake Emby."""
 import os
 import runpy

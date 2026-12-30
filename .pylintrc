@@ -1,0 +1,36 @@
+[MAIN]
+# The scripts import each other as top-level modules (Node-RED runs them from python_scripts/).
+init-hook='import os, sys; sys.path.insert(0, os.path.join(os.getcwd(), "python_scripts")); sys.path.insert(0, os.path.join(os.getcwd(), "tests"))'
+fail-under=10
+
+[FORMAT]
+max-line-length=120
+
+[BASIC]
+# Several scripts are plain top-to-bottom Node-RED jobs, so module-level names are variables, not constants.
+const-naming-style=any
+
+[DESIGN]
+# ETL entry points and test-data builders are long and wide on purpose.
+max-args=15
+max-positional-arguments=15
+max-locals=25
+max-statements=80
+max-branches=20
+min-public-methods=1
+
+[SIMILARITIES]
+min-similarity-lines=15
+ignore-imports=yes
+ignore-docstrings=yes
+
+[MESSAGES CONTROL]
+# missing-*-docstring: the scripts are small and named for what they do; modules that need explaining have one.
+# broad-exception-*: the ETL jobs deliberately catch everything, log it and carry on with the next row/table.
+# logging-fstring-interpolation: log messages are cheap and f-strings read better.
+disable=missing-module-docstring,
+        missing-function-docstring,
+        missing-class-docstring,
+        broad-exception-caught,
+        broad-exception-raised,
+        logging-fstring-interpolation

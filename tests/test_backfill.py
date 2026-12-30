@@ -1,3 +1,5 @@
+# pylint: disable=redefined-outer-name,unused-argument,protected-access,import-outside-toplevel,line-too-long,use-implicit-booleaness-not-comparison
+# (pytest fixtures are injected by parameter name, tests poke at module internals, and the data tables are wide)
 """mdl_dump_backfill against a small hand-made pg_dumpall file."""
 import pytest
 
@@ -9,10 +11,10 @@ BKP_COLS = MDL_COLS.replace("record_type", "type")
 EMBY_COLS = "datecreated, username, itemid, itemtype, itemname, playbackmethod, clientname, devicename, playduration, pauseduration, remoteaddress"
 
 
-def mdl_row(id, title="T", eps="16", rank="50", best_rank="40", pop="60", best_pop="55", rtype="Drama",
+def mdl_row(row_id, title="T", eps="16", rank="50", best_rank="40", pop="60", best_pop="55", rtype="Drama",
             syn="Full synopsis.", rating="8.5", best_rating="9", ins="2023-01-01 00:00:00", upd="2025-05-01 06:00:00"):
-    return "\t".join([str(id), title, eps, rank, best_rank, pop, best_pop, "South Korea", f"Korean {rtype}", rtype, syn,
-                      "2023-02-02", f"https://mydramalist.com/{id}-t", "Drama", "t", "c", rating, best_rating, ins, upd])
+    return "\t".join([str(row_id), title, eps, rank, best_rank, pop, best_pop, "South Korea", f"Korean {rtype}", rtype, syn,
+                      "2023-02-02", f"https://mydramalist.com/{row_id}-t", "Drama", "t", "c", rating, best_rating, ins, upd])
 
 
 def block(table, cols, rows):
