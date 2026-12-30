@@ -1403,6 +1403,13 @@
         "info": "Generated dashboard insight pages."
     },
     {
+        "id": "ins_z_crossover",
+        "type": "tab",
+        "label": "Insights: Watched vs MDL",
+        "disabled": false,
+        "info": "Generated dashboard insight pages."
+    },
+    {
         "id": "ins_uitab_catalogue",
         "type": "ui_tab",
         "name": "MDL Catalogue",
@@ -4716,6 +4723,895 @@
         "wires": [
             [
                 "ins_fn_015"
+            ]
+        ]
+    },
+    {
+        "id": "ins_uitab_crossover",
+        "type": "ui_tab",
+        "name": "Watched vs MDL",
+        "icon": "compare_arrows",
+        "order": 14,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "ins_ctl_005",
+        "type": "function",
+        "z": "ins_z_crossover",
+        "name": "Watched vs MDL: requests",
+        "func": "// Which dashboard widgets (views) re-run when a filter changes, and the filter values they are sent.\nconst USES = {\"top_watched\": [\"range\", \"user\"], \"backlog\": [\"country\", \"genre\", \"kind\", \"max_episodes\", \"min_rating_x10\", \"range\", \"user\"]};\nconst store = flow.get(\"f_crossover\") || {};\nconst topic = msg.topic;\nconst all = topic === \"refresh\" || topic === \"init\";\nif (!all && topic) { store[topic] = msg.payload; flow.set(\"f_crossover\", store); }\nconst out = Object.keys(USES).map(view => {\n    if (!all && !USES[view].includes(topic)) { return null; }\n    const req = {};\n    USES[view].forEach(k => { if (store[k] !== undefined && store[k] !== \"\") { req[k] = store[k]; } });\n    req.view = view;\n    return { payload: JSON.stringify(req) };\n});\nreturn out;",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 230,
+        "y": 60,
+        "wires": [
+            [
+                "ins_py_017"
+            ],
+            [
+                "ins_py_018"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_010",
+        "type": "inject",
+        "z": "ins_z_crossover",
+        "name": "refresh",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "3600",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 12,
+        "topic": "refresh",
+        "x": 130,
+        "y": 40,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_crossover_filters",
+        "type": "ui_group",
+        "name": "Filters",
+        "tab": "ins_uitab_crossover",
+        "order": 1,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_022",
+        "type": "ui_dropdown",
+        "z": "ins_z_crossover",
+        "name": "User",
+        "label": "User",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_crossover_filters",
+        "order": 1,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "user",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 125,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_023",
+        "type": "ui_dropdown",
+        "z": "ins_z_crossover",
+        "name": "Period",
+        "label": "Period",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_crossover_filters",
+        "order": 2,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "All time",
+                "value": "All time",
+                "type": "str"
+            },
+            {
+                "label": "3 months",
+                "value": "3 months",
+                "type": "str"
+            },
+            {
+                "label": "12 months",
+                "value": "12 months",
+                "type": "str"
+            },
+            {
+                "label": "24 months",
+                "value": "24 months",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "range",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 170,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_btn_005",
+        "type": "ui_button",
+        "z": "ins_z_crossover",
+        "name": "Refresh",
+        "group": "ins_grp_crossover_filters",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Refresh",
+        "tooltip": "Reload this page",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "refresh",
+        "payload": "refresh",
+        "payloadType": "str",
+        "topic": "refresh",
+        "topicType": "str",
+        "x": 560,
+        "y": 215,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_crossover_1",
+        "type": "ui_group",
+        "name": "What you watched, matched to MyDramaList",
+        "tab": "ins_uitab_crossover",
+        "order": 2,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_tx_003",
+        "type": "ui_text",
+        "z": "ins_z_crossover",
+        "group": "ins_grp_crossover_1",
+        "order": 1,
+        "width": 15,
+        "height": 1,
+        "name": "",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#555555",
+        "x": 1100,
+        "y": 90,
+        "wires": []
+    },
+    {
+        "id": "ins_fn_016",
+        "type": "function",
+        "z": "ins_z_crossover",
+        "name": "table columns",
+        "func": "// Turns {columns, rows} from dash_insight.py into ui_table data with sortable, filterable columns.\nconst d = msg.payload;\nif (!d || !Array.isArray(d.rows)) { msg.payload = []; return msg; }\nconst columns = d.columns.map(c => {\n    const o = {\n        field: c.field, title: c.title, sorter: c.num ? \"number\" : \"string\",\n        headerFilter: c.num ? \"number\" : \"input\", headerFilterPlaceholder: c.num ? \"min\" : \"filter\",\n    };\n    if (c.num) { o.headerFilterFunc = \">=\"; }\n    o.minWidth = 70;\n    o.widthGrow = c.link || c.field === \"title\" || c.field === \"name\" ? 3 : 1;\n    if (c.link) {\n        o.formatter = \"link\";\n        o.formatterParams = { urlField: c.link, urlPrefix: \"https://mydramalist.com\", target: \"_blank\" };\n    }\n    return o;\n});\nmsg.ui_control = { tabulator: { columns: columns, layout: \"fitColumns\" }, customHeight: 12 };\nmsg.payload = d.rows;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1060,
+        "y": 100,
+        "wires": [
+            [
+                "ins_tb_007"
+            ]
+        ]
+    },
+    {
+        "id": "ins_tb_007",
+        "type": "ui_table",
+        "z": "ins_z_crossover",
+        "group": "ins_grp_crossover_1",
+        "name": "",
+        "order": 2,
+        "width": 15,
+        "height": 9,
+        "columns": [],
+        "outputs": 0,
+        "cts": false,
+        "x": 1100,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "ins_fn_017",
+        "type": "function",
+        "z": "ins_z_crossover",
+        "name": "split note / table",
+        "func": "return [{payload: msg.payload.message}, {payload: msg.payload.table}];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 60,
+        "wires": [
+            [
+                "ins_tx_003"
+            ],
+            [
+                "ins_fn_016"
+            ]
+        ]
+    },
+    {
+        "id": "ins_js_017",
+        "type": "json",
+        "z": "ins_z_crossover",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 60,
+        "wires": [
+            [
+                "ins_fn_017"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_017",
+        "type": "pythonshell in",
+        "z": "ins_z_crossover",
+        "name": "top_watched",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 60,
+        "wires": [
+            [
+                "ins_js_017"
+            ]
+        ]
+    },
+    {
+        "id": "ins_grp_crossover_2",
+        "type": "ui_group",
+        "name": "Backlog: well-rated, short, not watched yet",
+        "tab": "ins_uitab_crossover",
+        "order": 3,
+        "disp": true,
+        "width": "15",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ins_dd_024",
+        "type": "ui_dropdown",
+        "z": "ins_z_crossover",
+        "name": "Country",
+        "label": "Country",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_crossover_2",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            },
+            {
+                "label": "South Korea",
+                "value": "South Korea",
+                "type": "str"
+            },
+            {
+                "label": "China",
+                "value": "China",
+                "type": "str"
+            },
+            {
+                "label": "Japan",
+                "value": "Japan",
+                "type": "str"
+            },
+            {
+                "label": "Thailand",
+                "value": "Thailand",
+                "type": "str"
+            },
+            {
+                "label": "Taiwan",
+                "value": "Taiwan",
+                "type": "str"
+            },
+            {
+                "label": "Hong Kong",
+                "value": "Hong Kong",
+                "type": "str"
+            },
+            {
+                "label": "Philippines",
+                "value": "Philippines",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "country",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 260,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_025",
+        "type": "ui_dropdown",
+        "z": "ins_z_crossover",
+        "name": "Type",
+        "label": "Type",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_crossover_2",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Series",
+                "value": "Series",
+                "type": "str"
+            },
+            {
+                "label": "Drama",
+                "value": "Drama",
+                "type": "str"
+            },
+            {
+                "label": "TV Show",
+                "value": "TV Show",
+                "type": "str"
+            },
+            {
+                "label": "Movie",
+                "value": "Movie",
+                "type": "str"
+            },
+            {
+                "label": "Special",
+                "value": "Special",
+                "type": "str"
+            },
+            {
+                "label": "All",
+                "value": "All",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "kind",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 305,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_026",
+        "type": "ui_dropdown",
+        "z": "ins_z_crossover",
+        "name": "Genre",
+        "label": "Genre",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_crossover_2",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Any",
+                "value": "Any",
+                "type": "str"
+            },
+            {
+                "label": "Romance",
+                "value": "Romance",
+                "type": "str"
+            },
+            {
+                "label": "Comedy",
+                "value": "Comedy",
+                "type": "str"
+            },
+            {
+                "label": "Drama",
+                "value": "Drama",
+                "type": "str"
+            },
+            {
+                "label": "Thriller",
+                "value": "Thriller",
+                "type": "str"
+            },
+            {
+                "label": "Mystery",
+                "value": "Mystery",
+                "type": "str"
+            },
+            {
+                "label": "Fantasy",
+                "value": "Fantasy",
+                "type": "str"
+            },
+            {
+                "label": "Historical",
+                "value": "Historical",
+                "type": "str"
+            },
+            {
+                "label": "Action",
+                "value": "Action",
+                "type": "str"
+            },
+            {
+                "label": "Crime",
+                "value": "Crime",
+                "type": "str"
+            },
+            {
+                "label": "Medical",
+                "value": "Medical",
+                "type": "str"
+            },
+            {
+                "label": "Life",
+                "value": "Life",
+                "type": "str"
+            },
+            {
+                "label": "Youth",
+                "value": "Youth",
+                "type": "str"
+            },
+            {
+                "label": "Horror",
+                "value": "Horror",
+                "type": "str"
+            },
+            {
+                "label": "Sci-Fi",
+                "value": "Sci-Fi",
+                "type": "str"
+            },
+            {
+                "label": "Sports",
+                "value": "Sports",
+                "type": "str"
+            },
+            {
+                "label": "Business",
+                "value": "Business",
+                "type": "str"
+            },
+            {
+                "label": "Psychological",
+                "value": "Psychological",
+                "type": "str"
+            },
+            {
+                "label": "Melodrama",
+                "value": "Melodrama",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "genre",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 350,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_027",
+        "type": "ui_dropdown",
+        "z": "ins_z_crossover",
+        "name": "Max episodes",
+        "label": "Max episodes",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_crossover_2",
+        "order": 4,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "12",
+                "value": "12",
+                "type": "str"
+            },
+            {
+                "label": "16",
+                "value": "16",
+                "type": "str"
+            },
+            {
+                "label": "20",
+                "value": "20",
+                "type": "str"
+            },
+            {
+                "label": "30",
+                "value": "30",
+                "type": "str"
+            },
+            {
+                "label": "Any",
+                "value": "200",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "max_episodes",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 395,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_dd_028",
+        "type": "ui_dropdown",
+        "z": "ins_z_crossover",
+        "name": "Min rating",
+        "label": "Min rating",
+        "tooltip": "",
+        "place": "Select option",
+        "group": "ins_grp_crossover_2",
+        "order": 5,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "7.5+",
+                "value": "75",
+                "type": "str"
+            },
+            {
+                "label": "8.0+",
+                "value": "80",
+                "type": "str"
+            },
+            {
+                "label": "8.5+",
+                "value": "85",
+                "type": "str"
+            },
+            {
+                "label": "9.0+",
+                "value": "90",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "min_rating_x10",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 440,
+        "wires": [
+            [
+                "ins_ctl_005"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_018",
+        "type": "function",
+        "z": "ins_z_crossover",
+        "name": "table columns",
+        "func": "// Turns {columns, rows} from dash_insight.py into ui_table data with sortable, filterable columns.\nconst d = msg.payload;\nif (!d || !Array.isArray(d.rows)) { msg.payload = []; return msg; }\nconst columns = d.columns.map(c => {\n    const o = {\n        field: c.field, title: c.title, sorter: c.num ? \"number\" : \"string\",\n        headerFilter: c.num ? \"number\" : \"input\", headerFilterPlaceholder: c.num ? \"min\" : \"filter\",\n    };\n    if (c.num) { o.headerFilterFunc = \">=\"; }\n    o.minWidth = 70;\n    o.widthGrow = c.link || c.field === \"title\" || c.field === \"name\" ? 3 : 1;\n    if (c.link) {\n        o.formatter = \"link\";\n        o.formatterParams = { urlField: c.link, urlPrefix: \"https://mydramalist.com\", target: \"_blank\" };\n    }\n    return o;\n});\nmsg.ui_control = { tabulator: { columns: columns, layout: \"fitColumns\" }, customHeight: 12 };\nmsg.payload = d.rows;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 180,
+        "wires": [
+            [
+                "ins_tb_008"
+            ]
+        ]
+    },
+    {
+        "id": "ins_tb_008",
+        "type": "ui_table",
+        "z": "ins_z_crossover",
+        "group": "ins_grp_crossover_2",
+        "name": "",
+        "order": 6,
+        "width": 15,
+        "height": 9,
+        "columns": [],
+        "outputs": 0,
+        "cts": false,
+        "x": 1100,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "ins_js_018",
+        "type": "json",
+        "z": "ins_z_crossover",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 740,
+        "y": 180,
+        "wires": [
+            [
+                "ins_fn_018"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_018",
+        "type": "pythonshell in",
+        "z": "ins_z_crossover",
+        "name": "backlog",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 480,
+        "y": 180,
+        "wires": [
+            [
+                "ins_js_018"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_019",
+        "type": "function",
+        "z": "ins_z_crossover",
+        "name": "Watched vs MDL: show default filters",
+        "func": "const d = [[\"user\", \"All\"], [\"range\", \"All time\"], [\"country\", \"All\"], [\"kind\", \"Series\"], [\"genre\", \"Any\"], [\"max_episodes\", \"16\"], [\"min_rating_x10\", \"80\"]];\nreturn d.map(x => ({topic: x[0], payload: x[1]}));",
+        "outputs": 7,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 230,
+        "y": 660,
+        "wires": [
+            [
+                "ins_dd_022"
+            ],
+            [
+                "ins_dd_023"
+            ],
+            [
+                "ins_dd_024"
+            ],
+            [
+                "ins_dd_025"
+            ],
+            [
+                "ins_dd_026"
+            ],
+            [
+                "ins_dd_027"
+            ],
+            [
+                "ins_dd_028"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_011",
+        "type": "inject",
+        "z": "ins_z_crossover",
+        "name": "init",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 3,
+        "topic": "init",
+        "x": 130,
+        "y": 660,
+        "wires": [
+            [
+                "ins_fn_019"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_020",
+        "type": "function",
+        "z": "ins_z_crossover",
+        "name": "user list -> dropdown",
+        "func": "const u = (msg.payload && msg.payload.users) || ['All'];\nmsg.options = u.map(n => ({[n]: n}));\nmsg.payload = 'All';\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 820,
+        "wires": [
+            [
+                "ins_dd_022"
+            ]
+        ]
+    },
+    {
+        "id": "ins_js_019",
+        "type": "json",
+        "z": "ins_z_crossover",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 400,
+        "y": 820,
+        "wires": [
+            [
+                "ins_fn_020"
+            ]
+        ]
+    },
+    {
+        "id": "ins_py_019",
+        "type": "pythonshell in",
+        "z": "ins_z_crossover",
+        "name": "emby_options",
+        "pyfile": "/data/project/python_scripts/dash_insight.py",
+        "virtualenv": "/opt/mdlenv",
+        "continuous": false,
+        "stdInData": false,
+        "x": 250,
+        "y": 820,
+        "wires": [
+            [
+                "ins_js_019"
+            ]
+        ]
+    },
+    {
+        "id": "ins_fn_021",
+        "type": "function",
+        "z": "ins_z_crossover",
+        "name": "request user list",
+        "func": "msg.payload = JSON.stringify({view: 'emby_options'});\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 130,
+        "y": 820,
+        "wires": [
+            [
+                "ins_py_019"
+            ]
+        ]
+    },
+    {
+        "id": "ins_inj_012",
+        "type": "inject",
+        "z": "ins_z_crossover",
+        "name": "users",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 5,
+        "topic": "users",
+        "x": 130,
+        "y": 820,
+        "wires": [
+            [
+                "ins_fn_021"
             ]
         ]
     }
