@@ -11,6 +11,8 @@ COPY --from=project requirements.txt /tmp/requirements.txt
 RUN python3 -m venv /opt/mdlenv \
     && /opt/mdlenv/bin/pip install --no-cache-dir -r /tmp/requirements.txt \
     && chown -R node-red:root /opt/mdlenv
+# Fail the build, not the 06:00 cron, if a dependency is missing or does not load on this platform.
+RUN /opt/mdlenv/bin/python -c "import curl_cffi, pandas, psycopg2, dotenv, pytz, requests; print('python deps ok')"
 
 USER node-red
 # Palette nodes used by flow.json
