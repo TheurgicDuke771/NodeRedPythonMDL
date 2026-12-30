@@ -62,7 +62,7 @@ jobs:
       - name: Build the Node-RED image
         run: docker build -f docker/Dockerfile --build-context project=. -t local/node-red-mdl:ci docker
       - name: Scan the image (fixable HIGH and CRITICAL vulnerabilities fail the job)
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: local/node-red-mdl:ci
           severity: CRITICAL,HIGH
