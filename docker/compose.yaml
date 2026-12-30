@@ -1,0 +1,63 @@
+# NodeRedPythonMDL stack: Node-RED + Postgres + Mosquitto
+# Secrets live in .env (chmod 600).
+# PROJECT_DIR = path to this repo. Defaults to ".." (works when run from docker/);
+# set it in .env when running from a separate directory that symlinks these files.
+name: node-red
+
+services:
+  node-red:
+    build:
+      context: ${PROJECT_DIR:-..}/docker   # real dir: BuildKit does not follow a symlinked Dockerfile
+      additional_contexts:
+        project: ${PROJECT_DIR:-..}
+    image: local/node-red-mdl:latest
+    container_name: node-red
+    restart: unless-stopped
+    ports:
+      - "1880:1880"
+    env_file: .env
+    environment:
+      TZ: Asia/Kolkata
+      FLOWS: project/flow.json          # relative to /data -> the git repo
+    volumes:
+      - ./data:/data
+      - ${PROJECT_DIR:-..}:/data/project
+      - ./logs:/data/logs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach Emby (host network) on :8096
+    mem_limit: 512m
+    depends_on:
+      mdl-db:
+        condition: service_healthy
+      mqtt:
+        condition: service_started
+
+  mdl-db:
+    image: postgres:17-alpine
+    container_name: mdl-db
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kolkata
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: ${MDL_DB_NAME}
+      EMBY_DB_NAME: ${EMBY_DB_NAME}
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 256m
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    container_name: mqtt
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Kolkata
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    mem_limit: 64m
