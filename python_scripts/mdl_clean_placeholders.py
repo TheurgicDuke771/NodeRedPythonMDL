@@ -5,7 +5,8 @@
 
 Older data used 999999 (the old scraper), 99999 (the old dump) or 0 for "not ranked" and 0 for "not rated".
 New writes already store NULL (see clean_rank / clean_rating in mdl_schema.py), so run this once after that code is
-live. The old unknown release date 2099-12-31 becomes 9999-12-31. Only those columns change: update_ts / checked_ts are left alone, and a second run changes nothing.
+live. The old unknown release date 2099-12-31 becomes 9999-12-31. Only those columns change: update_ts / checked_ts
+are left alone, and a second run changes nothing.
 """
 import argparse
 
