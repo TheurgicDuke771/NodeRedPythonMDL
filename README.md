@@ -48,7 +48,7 @@ Besides the original quarter charts and the Emby page, the dashboard has five in
 Things worth knowing:
 - Time watched is play duration minus paused time, as in the older Emby charts. Most Emby plays are music, so the Viewing filters default to TV and movies.
 - Emby titles are matched to MDL by name (ignoring case, punctuation, and a trailing year or country tag). Western and differently named shows do not match; the Watched page says how many did.
-- `title_history` only gets a row when a value changes, so the movers compare a title's current value with the last value before the chosen period (its first recorded value for "All time"). The old dump marks "not ranked" as 99999, which the views ignore.
+- `title_history` only gets a row when a value changes, so the movers compare a title's current value with the last value before the chosen period (its first recorded value for "All time"). Unranked titles are NULL, so the movers skip them.
 - To try a view from a shell: `python dash_insight.py '{"view": "episodes_hist", "country": "China"}'`. New views are a function with `@view(name, kind)` in `insights_*.py`; failures are logged to stderr and the widget gets an empty result of the right shape.
 
 ## Data model
@@ -127,6 +127,13 @@ docker compose up -d --build
 - The image installs `requirements.txt` into `/opt/mdlenv`, so rebuild it after the requirements change (`curl_cffi` replaced `cloudscraper`).
 - **Editor login.** The Node-RED editor can run arbitrary code (Function/Exec nodes), so it is login-protected by [`docker/settings.js`](./docker/settings.js), which is mounted read-only into the container. Set `NODE_RED_ADMIN_USER` and `NODE_RED_ADMIN_HASH` (a bcrypt hash, in single quotes) in `.env`; make the hash with `docker run --rm -it local/node-red-mdl:latest node-red admin hash-pw`. The container refuses to start if either is missing, so the editor can never come up open by mistake. Anonymous users get no editor or admin-API access. The dashboard at `/ui` is read-only and stays open on the LAN; to gate it too, add `httpNodeAuth` to `settings.js`.
 - To run compose from another directory (for example one that symlinks these files and keeps `data/`, `pgdata/` and `logs/` outside the repo), set `PROJECT_DIR` in that directory's `.env` to this repo's path.
+
+## Acknowledgements
+
+- A huge thanks to [this github repo](https://github.com/TheBoringDude/kuryana) (Kuryana) for providing the scraper API of MyDramaList that this project started with. The scripts now read the MyDramaList pages directly, but the idea and the data shape come from there.
+- Built on open-source software: [Node-RED](https://nodered.org) with [node-red-dashboard](https://github.com/node-red/node-red-dashboard), [node-red-node-ui-table](https://www.npmjs.com/package/node-red-node-ui-table), [node-red-contrib-pythonshell](https://github.com/namgk/node-red-contrib-pythonshell) and [node-red-contrib-cron-plus](https://github.com/Steve-Mcl/node-red-contrib-cron-plus); [PostgreSQL](https://www.postgresql.org), [Eclipse Mosquitto](https://mosquitto.org); and in Python [curl_cffi](https://github.com/lexiforest/curl_cffi), [pandas](https://pandas.pydata.org), [psycopg2](https://www.psycopg.org), [pytest](https://pytest.org), [pylint](https://pylint.readthedocs.io) and [black](https://black.readthedocs.io).
+- Playback data comes from the Playback Reporting plugin for [Emby](https://emby.media).
+- If code, data or ideas are ever taken from another open-source project, it is credited here with a link and its licence.
 
 ## Screenshot
 ![Screenshot](./Screenshot.png)  
