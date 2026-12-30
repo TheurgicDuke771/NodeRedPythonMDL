@@ -111,7 +111,7 @@ def test_rating_by_length_averages_rated_titles_only(mdl):
 def test_year_trend_ignores_placeholder_years_and_filters(mdl):
     mdl.title(1, released_at=date(2023, 5, 1))
     mdl.title(2, released_at=date(2023, 6, 1))
-    mdl.title(3, released_at=date(2099, 12, 31))
+    mdl.title(3, released_at=date(9999, 12, 31))
     mdl.title(4, released_at=date(2022, 1, 1), country="China")
     out = call("year_trend")[0]
     assert dict(zip(out["labels"], out["data"][0])) == {"2022": 1, "2023": 2}
@@ -148,7 +148,7 @@ def test_freshness_buckets_and_gaps(mdl, db):
 def test_unannounced_modes(mdl):
     mdl.title(1, episodes=0, released_at=date(2020, 1, 1))
     mdl.title(2, episodes=12, released_at=TODAY + timedelta(days=30))
-    mdl.title(3, episodes=12, released_at=date(2099, 12, 31))  # placeholder date is not "upcoming"
+    mdl.title(3, episodes=12, released_at=date(9999, 12, 31))  # placeholder date is not "upcoming"
     mdl.title(4, episodes=12, released_at=date(2020, 1, 1))
 
     def ids(**p):

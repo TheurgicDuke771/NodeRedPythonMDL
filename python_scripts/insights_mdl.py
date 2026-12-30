@@ -102,7 +102,7 @@ def rating_by_length(ctx, params):
 
 @view("year_trend", "chart")
 def year_trend(ctx, params):
-    """Titles released per year. The 2099 date MDL uses for 'unknown' is excluded."""
+    """Titles released per year. The 9999 date MDL uses for 'unknown' is excluded."""
     sql, args = filters(params)
     cur = ctx.cursor("MDL")
     cur.execute(
@@ -182,8 +182,8 @@ def unannounced(ctx, params):
     sql, args = filters(params)
     cond = {
         "No episode count": "episodes = 0",
-        "Upcoming": "released_at > current_date AND released_at < '2090-01-01'",
-        "Both": "(episodes = 0 OR (released_at > current_date AND released_at < '2090-01-01'))",
+        "Upcoming": "released_at > current_date AND released_at < '9999-12-31'",
+        "Both": "(episodes = 0 OR (released_at > current_date AND released_at < '9999-12-31'))",
     }[mode]
     cur = ctx.cursor("MDL")
     cur.execute(
