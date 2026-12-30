@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the Node-RED image
         run: docker build -f docker/Dockerfile --build-context project=. -t local/node-red-mdl:ci docker
-      - name: Scan the image (report only for now: the base image has fixable findings, see the log)
+      - name: Scan the image (report only for now, see the log)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: local/node-red-mdl:ci
