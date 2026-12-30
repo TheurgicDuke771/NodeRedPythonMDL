@@ -48,7 +48,9 @@ def test_country_tables_are_valid_json_and_filtered(tmp_path, script, country):
     seed_cache(tmp_path, items())
     r = run(script, tmp_path)
     rows = json.loads(r.stdout)
-    assert r.returncode == 0 and 0 < len(rows) <= 10 and r.stderr == ""
+    assert r.returncode == 0 and 0 < len(rows) <= 10
+    # no DB in this test: the only log line allowed is the episode-count warning, and the table still renders
+    assert all("Episode counts unavailable" in line for line in r.stderr.splitlines())
     assert [x["ranking"] for x in rows] == sorted(x["ranking"] for x in rows)
     assert all(set(x) == {"title", "episodes", "ranking", "genres", "rating"} and x["title"].startswith("<a href=") for x in rows)
 
